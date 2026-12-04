@@ -1,6 +1,10 @@
 # Play 商店頁多語言文案（草稿）
 
-整理日期：2026-12-04；內容依 v1.0.9 的功能撰寫。尚未貼到 Play Console。
+整理日期：2026-12-04；內容依 v1.0.9 的功能撰寫（與正式版 1.0.8 功能相同）。尚未貼到 Play Console。
+
+修訂：2026-12-04 依 AIDISC-140（ChatGPT 審閱與複核，Eden 核准）修改：韓文紙花用詞、十語系車窗用途加「停車時」、避免保證可視距離、各語系簡短說明與部分名稱等 26 處。
+
+- 貼上時請保持 NFC（一般複製貼上即是）：韓文、越南文若被轉成 NFD，簡短說明會超過 80 字元。
 
 - 字數上限：應用程式名稱 30 字元、簡短說明 80 字元、完整說明 4000 字元。每段長度已用 `node` 依 Unicode 字元數核對（見文末）。
 - 第一組（繁中、英文、日文、韓文、簡中）是 App 介面本身支援的語言。第二組（西、葡、印尼、越、泰）App 介面會顯示英文，所以完整說明最後加了一行說明，避免使用者以為介面有該語言。
@@ -26,7 +30,7 @@ Play Console 操作：「拓展業務 → 商店資訊 → 主要商店資訊」
 **簡短說明**
 
 ```
-把手機變成 LED 跑馬燈：演唱會應援、接機、派對，舉起來大家都看得到。
+把手機變成 LED 跑馬燈：演唱會應援、接機、派對，舉起來清楚好讀。
 ```
 
 **完整說明**
@@ -42,7 +46,7 @@ Play Console 操作：「拓展業務 → 商店資訊 → 主要商店資訊」
 ・字級、速度、發光強度、點陣大小與間距都能細調
 ・全螢幕自動放大文字，可強制橫向，不用轉手機
 ・全螢幕時螢幕保持常亮，不會播到一半變暗
-・鏡像反轉：給自拍鏡頭或貼在車窗時使用
+・鏡像反轉：給自拍鏡頭，或停車時隔著車窗展示
 ・暴閃效果與彩色紙花，現場氣氛更熱烈
 ・內建應援、接機、派對、日常、表白範本，一鍵套用
 ・收藏常用的彈幕，下次直接載入
@@ -73,23 +77,23 @@ Turn your phone into a scrolling LED sign for concerts, airports and parties.
 **Full description**
 
 ```
-Screen Megaphone turns your phone screen into a bright LED sign. Type your message, tap once, and it plays full screen, so people can read it across a concert hall, an airport arrivals gate or a noisy party without you shouting.
+Screen Megaphone turns your phone screen into a bright LED sign. Type your message, tap once, and it plays full screen, so your message is easy to read from a distance at a concert, in an airport arrivals hall or at a noisy party without you shouting.
 
 FEATURES
 • Marquee motion: scroll left or right, static, blinking or bouncing
-• Four display styles: realistic LED dot matrix, neon glow, two-tone 3D outline and clean
+• Four display styles: realistic LED dot matrix, neon glow, two-tone 3D outline and smooth text
 • Color presets, animated rainbow, or pick any custom color
 • Display fonts for English, Chinese, Japanese and Korean, with emoji support
 • Fine-tune text size, speed, glow, LED dot size and spacing
 • Full screen enlarges the text automatically; force landscape without rotating your phone
 • The screen stays on while your sign is showing
-• Mirror flip for selfie cameras and car windows
+• Mirror flip for selfie cameras or displaying your sign through a parked car's window
 • Strobe flash and confetti for extra energy
 • Ready-made templates for concerts, airport pickups, parties, everyday use and love messages
 • Save your favorite banners and load them again in one tap
 
 GREAT FOR
-Concerts and fan cheering, airport pickup signs, birthday parties, confessions, sports games, quick shop notices and communicating in loud places.
+Concerts and fan cheering, airport pickup signs, birthday parties, love messages, sports games, quick shop notices and communicating in loud places.
 
 SIMPLE AND PRIVATE
 • Works completely offline, no internet needed
@@ -119,12 +123,12 @@ SIMPLE AND PRIVATE
 【主な機能】
 ・表示モード：左スクロール、右スクロール、静止、点滅、左右往復
 ・4つの表示スタイル：リアルなLEDドット、ネオン発光、2色の立体縁取り、シンプル
-・カラープリセット、アニメーションするレインボー、好きな色も自由に選択
+・カラープリセット、動くレインボーカラー、好きな色も自由に選択
 ・日本語・英語・中国語・韓国語の表示フォント、絵文字にも対応
 ・文字サイズ、速度、発光の強さ、ドットの大きさと間隔を細かく調整
 ・全画面では文字を自動で拡大、端末を回さずに横向き表示も可能
 ・表示中は画面が暗くなりません
-・ミラー反転：自撮りカメラや車の窓越しに
+・ミラー反転：自撮りカメラや停車中の車の窓越しの表示に
 ・ストロボ点滅と紙吹雪で会場を盛り上げ
 ・応援、お出迎え、パーティー、日常、告白のテンプレートをワンタップで
 ・よく使うメッセージをお気に入りに保存
@@ -165,8 +169,8 @@ SIMPLE AND PRIVATE
 • 글자 크기, 속도, 발광 강도, 도트 크기와 간격 세부 조절
 • 전체 화면에서 글자 자동 확대, 휴대폰을 돌리지 않고 가로 모드 고정
 • 표시 중에는 화면이 꺼지지 않음
-• 미러 반전: 셀카 카메라나 자동차 창문용
-• 스트로브 깜빡임과 꽃가루 효과로 분위기 업
+• 좌우 반전: 셀카 카메라 또는 정차 중 차량의 창문 너머로 표시할 때
+• 스트로브 깜빡임과 컨페티(색종이) 효과로 분위기 업
 • 응원, 공항 마중, 파티, 일상, 고백 템플릿을 한 번에 적용
 • 자주 쓰는 문구를 즐겨찾기에 저장
 
@@ -184,13 +188,13 @@ SIMPLE AND PRIVATE
 **应用名称**
 
 ```
-屏幕大声公 - LED 跑马灯应援
+屏幕大声公 - LED 滚动字幕
 ```
 
 **简短说明**
 
 ```
-把手机变成 LED 跑马灯：演唱会应援、接机、派对，举起来大家都看得到。
+把手机变成 LED 跑马灯：演唱会应援、接机、派对，举起来清楚好读。
 ```
 
 **完整说明**
@@ -206,7 +210,7 @@ SIMPLE AND PRIVATE
 ・字号、速度、发光强度、点阵大小与间距都能细调
 ・全屏自动放大文字，可强制横屏，不用转手机
 ・全屏时屏幕保持常亮，不会播到一半变暗
-・镜像翻转：适合自拍镜头或贴在车窗时使用
+・镜像翻转：适合自拍镜头，或停车时隔着车窗展示
 ・爆闪效果与彩色纸花，现场气氛更热烈
 ・内置应援、接机、派对、日常、表白模板，一键套用
 ・收藏常用的弹幕，下次直接加载
@@ -239,7 +243,7 @@ Screen Megaphone: Letrero LED
 **Descripción breve**
 
 ```
-Convierte tu celular en un letrero LED para conciertos, aeropuertos y fiestas.
+Letrero LED con texto en movimiento para conciertos, aeropuertos y fiestas.
 ```
 
 **Descripción completa**
@@ -255,7 +259,7 @@ FUNCIONES
 • Ajusta el tamaño del texto, la velocidad, el brillo, el tamaño y la separación de los puntos LED
 • En pantalla completa el texto se agranda automáticamente; modo horizontal sin girar el teléfono
 • La pantalla permanece encendida mientras se muestra el letrero
-• Modo espejo para cámaras selfie y ventanas de auto
+• Modo espejo para la cámara frontal o para mostrar el letrero a través de la ventana de un auto estacionado
 • Efecto estroboscópico y confeti para animar el ambiente
 • Plantillas para conciertos, recibir a alguien en el aeropuerto, fiestas, uso diario y mensajes de amor
 • Guarda tus letreros favoritos y cárgalos con un toque
@@ -296,7 +300,7 @@ RECURSOS
 • Ajuste o tamanho do texto, a velocidade, o brilho, o tamanho e o espaçamento dos pontos LED
 • Em tela cheia o texto aumenta automaticamente; modo paisagem sem girar o celular
 • A tela fica acesa enquanto o letreiro é exibido
-• Espelhamento para câmeras de selfie e vidros de carro
+• Espelhamento para a câmera frontal ou para exibir o letreiro pelo vidro de um carro estacionado
 • Efeito estroboscópico e confete para animar a galera
 • Modelos para shows, recepção no aeroporto, festas, dia a dia e declarações de amor
 • Salve seus letreiros favoritos e carregue-os com um toque
@@ -315,13 +319,13 @@ SIMPLES E PRIVADO
 **Nama aplikasi**
 
 ```
-Screen Megaphone: Banner LED
+Screen Megaphone: Teks LED
 ```
 
 **Deskripsi singkat**
 
 ```
-Ubah ponselmu jadi papan LED berjalan untuk konser, penjemputan bandara & pesta.
+Ubah ponsel jadi teks LED berjalan untuk konser, jemput di bandara, dan pesta.
 ```
 
 **Deskripsi lengkap**
@@ -333,11 +337,11 @@ FITUR
 • Gerakan: berjalan ke kiri atau kanan, diam, berkedip, atau bolak-balik
 • Empat gaya tampilan: titik LED realistis, cahaya neon, garis tepi 3D dua warna, dan bersih
 • Preset warna, pelangi animasi, atau pilih warna apa saja
-• Font untuk bahasa Inggris, Mandarin, Jepang, dan Korea, mendukung emoji
+• Font untuk bahasa Inggris, bahasa Tionghoa, Jepang, dan Korea, mendukung emoji
 • Atur ukuran teks, kecepatan, cahaya, ukuran dan jarak titik LED
 • Teks otomatis membesar di layar penuh; paksa mode lanskap tanpa memutar ponsel
 • Layar tetap menyala selama banner ditampilkan
-• Mode cermin untuk kamera selfie dan kaca mobil
+• Mode cermin untuk kamera selfie atau menampilkan pesan melalui kaca mobil yang sedang parkir
 • Efek lampu kilat dan konfeti untuk suasana makin meriah
 • Template untuk konser, penjemputan bandara, pesta, sehari-hari, dan pesan cinta
 • Simpan banner favorit dan muat lagi dengan sekali ketuk
@@ -348,7 +352,7 @@ Konser dan dukungan idola, papan penjemputan di bandara, pesta ulang tahun, meny
 SEDERHANA DAN PRIVAT
 • Berfungsi sepenuhnya offline, tanpa internet
 • Tanpa akun atau pendaftaran
-• Antarmuka aplikasi dalam bahasa Inggris (juga tersedia dalam Mandarin, Jepang, dan Korea)
+• Antarmuka aplikasi dalam bahasa Inggris (juga tersedia dalam bahasa Tionghoa Tradisional dan Sederhana, Jepang, dan Korea)
 ```
 
 ### Tiếng Việt（vi）
@@ -362,13 +366,13 @@ Screen Megaphone: Bảng chữ LED
 **Mô tả ngắn**
 
 ```
-Biến điện thoại thành bảng LED chữ chạy cho concert, đón người ở sân bay, tiệc.
+Bảng LED chữ chạy trên điện thoại cho concert, đón khách ở sân bay và tiệc.
 ```
 
 **Mô tả đầy đủ**
 
 ```
-Screen Megaphone biến màn hình điện thoại thành một bảng LED sáng rõ. Nhập lời nhắn, chạm một lần là hiển thị toàn màn hình, để mọi người đọc được từ xa tại concert, cửa đến sân bay hay bữa tiệc ồn ào mà bạn không cần hét lên.
+Screen Megaphone biến màn hình điện thoại thành một bảng LED sáng rõ. Nhập lời nhắn, chạm một lần là hiển thị toàn màn hình, để mọi người đọc được từ xa tại concert, sảnh đến sân bay hay bữa tiệc ồn ào mà bạn không cần hét lên.
 
 TÍNH NĂNG
 • Kiểu chuyển động: chạy sang trái hoặc phải, đứng yên, nhấp nháy hoặc qua lại
@@ -378,7 +382,7 @@ TÍNH NĂNG
 • Tùy chỉnh cỡ chữ, tốc độ, độ sáng, kích thước và khoảng cách điểm LED
 • Chữ tự phóng to khi toàn màn hình; khóa chế độ ngang mà không cần xoay máy
 • Màn hình luôn sáng khi đang hiển thị
-• Lật gương cho camera selfie và cửa kính ô tô
+• Lật ngang cho camera selfie hoặc khi hiển thị qua cửa kính ô tô đang đỗ
 • Hiệu ứng nháy sáng và pháo giấy để thêm sôi động
 • Mẫu có sẵn cho concert, đón người ở sân bay, tiệc, hằng ngày và tỏ tình
 • Lưu các bảng chữ yêu thích và mở lại chỉ với một chạm
@@ -403,7 +407,7 @@ Screen Megaphone: ป้ายไฟ LED
 **คำอธิบายแบบสั้น**
 
 ```
-เปลี่ยนมือถือเป็นป้ายไฟ LED ตัวอักษรวิ่ง สำหรับคอนเสิร์ต สนามบิน และปาร์ตี้
+ป้ายไฟ LED ข้อความวิ่งบนมือถือ สำหรับคอนเสิร์ต รับคนที่สนามบิน และปาร์ตี้
 ```
 
 **คำอธิบายแบบเต็ม**
@@ -419,7 +423,7 @@ Screen Megaphone เปลี่ยนหน้าจอมือถือขอ
 • ปรับขนาดตัวอักษร ความเร็ว ความเรืองแสง ขนาดและระยะห่างของจุด LED ได้ละเอียด
 • ตัวอักษรขยายอัตโนมัติเมื่อเต็มจอ บังคับแนวนอนได้โดยไม่ต้องหมุนมือถือ
 • หน้าจอเปิดค้างไว้ตลอดขณะแสดงป้าย
-• กลับด้านกระจก สำหรับกล้องเซลฟี่และกระจกรถ
+• กลับข้อความแบบกระจก สำหรับกล้องเซลฟี่หรือแสดงผ่านกระจกรถที่จอดอยู่
 • เอฟเฟกต์ไฟกะพริบและกระดาษโปรย เพิ่มความคึกคัก
 • เทมเพลตสำหรับคอนเสิร์ต รับคนที่สนามบิน ปาร์ตี้ ใช้ประจำวัน และบอกรัก
 • บันทึกป้ายที่ชอบไว้ แล้วเรียกใช้ได้ในแตะเดียว
