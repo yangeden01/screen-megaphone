@@ -29,7 +29,7 @@ Play 正式版：**14 (1.0.8)**，2026-11-23 經內部測試軌實機驗證後�
 **單一 WebView Activity 載入 APK 內的離線網頁**，不依賴任何伺服器。原本由 Bubblewrap 產生的 TWA 專案，v1.0.8 起已移除所有 TWA 元件、`androidbrowserhelper`、`twa-manifest.json`。
 
 - 前端 `src/`：React 19、Vite 8、Tailwind 4、canvas-confetti。主畫面 `App.tsx`，跑馬燈繪製 `components/MarqueeCanvas.tsx`，全螢幕 `FullscreenDisplay.tsx`。
-- 多語系 `src/i18n/translations.ts`：en、ja、ko、zh-TW、zh-CN，依裝置語言自動切換，可手動切換。新增文字要五種語言都補。
+- 多語系 `src/i18n/translations.ts`：en、ja、ko、zh-TW、zh-CN，依裝置語言自動切換（其他語言一律顯示英文），可手動切換。新增文字要五種語言都補。2026-12-04 決定：App 介面暫不增加語言，先做商店頁多語系；之後依 Play Console 各國安裝數據再決定（候選：西、葡〔巴西〕、印尼、越、泰；泰文需另打包字體）。
 - Android `app/`：Java。`LauncherActivity.java` 以 `WebViewAssetLoader` 載入 `https://appassets.androidplatform.net/assets/web/index.html`，並處理橫向全螢幕（含瀏海）。
 - `app/src/main/assets/web/` 是建置產物，**不進 git**（列在 `.gitignore`）。`npm run build` 會先清空再把 `dist/` 複製進去，所以本機或 CI 跑 Gradle 前一定要先 `npm run build`。
 - **字體離線打包**：`scripts/gen-fonts.mjs` 在 `npm run build`／`dev` 時把 `@fontsource/*` 的 woff2 複製到 `public/fonts/`（不進 git），`index.html` 載入 `fonts/fonts.css`。不從 Google Fonts 載入。不能改成在 CSS 裡 import 交給 Vite 打包：約 900 個 `@font-face` 會讓 rolldown 堆疊溢位。新增字體要同步改 `scripts/gen-fonts.mjs` 與 `src/utils/fontHelper.ts`。
@@ -90,6 +90,16 @@ CI：`.github/workflows/build-android-aab.yml`，`main` push 或手動 dispatch 
 3. ~~APK 內含個人截圖~~：v1.0.5 已移除（AI Studio 截圖、`.aistudio/`）。Play 商店圖片移到 repo 根目錄 `store-assets/`，不再打包進 APK。舊截圖仍留在 git 歷史，要徹底清除需改寫歷史，未處理。
 4. ~~上架教學卡片~~：v1.0.3 已移除；未使用的翻譯字串於 v1.0.8 清除。
 5. ~~舊建置產物累積~~：v1.0.5 已改成每次建置先清空，且不再提交建置產物。
+6. 樣式名稱寫死在程式：`SavedBanners.tsx`、`TemplatePicker.tsx` 的點陣／霓虹／雙色／簡約標籤只分中文與英文，日、韓介面會顯示英文 LED／Neon／3D／Clean。要修就移進 `translations.ts`。
+7. 尚未驗證：使用者輸入泰文、阿拉伯文等字體未收錄的文字時（改用系統字體），跑馬燈顯示是否正常；阿拉伯文這類由右往左的文字未測。
+
+## 商店頁文案
+
+- 正本：`store-assets/play-listing.md`（2026-12-04 併入 main，`f35d20e`）。10 種語言：繁中（建議預設）、英、日、韓、簡中，以及西（es-419）、葡（pt-BR）、印尼、越、泰；後五種的完整說明末行註明 App 介面為英文。
+- 經 ChatGPT 兩輪審閱（Notion AI Discussion AIDISC-140，已結案），使用者核准後套用。30 個欄位都在 Play 上限（名稱 30／簡短 80／完整 4000 字元）內；pt-BR、vi 名稱剛好 30。貼上時保持 NFC，韓文、越文若被轉成 NFD 會超過 80。
+- 待使用者處理：貼到 Play Console（尚未貼）、資料安全性表單確認為「不收集資料」、母語者校稿（至少日、韓、泰）。
+- 文案只寫實際功能，不用「最好、第一、免費」等字眼；車窗用途一律寫「停車時」。功能有增減、加入廣告或開始連網時，要同步改這份文案（例如刪掉「完全離線」）。
+- Notion AI Discussion 的 Webhook 排程沒有這個 repo 的寫入權限（推送會 403）；要改 repo 請在有權限的 Claude 對話中處理。
 
 ## 上架流程
 
@@ -100,4 +110,4 @@ CI：`.github/workflows/build-android-aab.yml`，`main` push 或手動 dispatch 
 5. 從 Artifacts 下載 `screen-megaphone-google-play-aab`，先上傳內部測試軌。
 6. 實機驗證：開啟不黑屏、橫向全螢幕、跑馬燈、五種語言、舊版升級。
 7. 升級到正式版，分階段發布。
-8. 使用者可見或資料相關變更要同步更新 `privacy.html`、`privacy-policy.html`（根目錄與 `public/` 各一份）與資料安全表單。
+8. 使用者可見或資料相關變更要同步更新 `privacy.html`、`privacy-policy.html`（根目錄與 `public/` 各一份）、資料安全表單與 `store-assets/play-listing.md`。
