@@ -11,6 +11,7 @@ import android.view.View;
 import android.webkit.WebView;
 import android.widget.FrameLayout;
 
+import com.google.android.gms.ads.AdError;
 import com.google.android.gms.ads.AdListener;
 import com.google.android.gms.ads.AdRequest;
 import com.google.android.gms.ads.AdSize;
@@ -90,6 +91,7 @@ final class AdsController {
     private long fullscreenSegmentStart = -1;
     private long lastConfigChangeAt = 0;
     private Runnable pendingShow;
+    private boolean showingFullScreenAd = false;
 
     AdsController(Activity activity, FrameLayout root, WebView webView) {
         this.activity = activity;
@@ -134,6 +136,11 @@ final class AdsController {
         accumulateFullscreenTime();
         cancelPendingShow();
         if (bannerView != null) bannerView.pause();
+    }
+
+    /** 插頁（或同意聲明以外的全螢幕廣告）正在顯示：LauncherActivity 此時不可呼叫 pauseTimers() */
+    boolean isShowingFullScreenAd() {
+        return showingFullScreenAd;
     }
 
     void onConfigurationChanged() {
@@ -372,10 +379,18 @@ final class AdsController {
 
             @Override
             public void onAdDismissedFullScreenContent() {
+                showingFullScreenAd = false;
                 if (activity instanceof LauncherActivity) ((LauncherActivity) activity).restoreImmersive();
+            }
+
+            @Override
+            public void onAdFailedToShowFullScreenContent(AdError error) {
+                showingFullScreenAd = false;
+                Log.w(TAG, "Interstitial failed to show: " + error.getCode() + " " + error.getMessage());
             }
         });
         hideBanner();
+        showingFullScreenAd = true;
         ad.show(activity);
     }
 }

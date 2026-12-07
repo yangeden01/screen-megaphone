@@ -253,7 +253,11 @@ public class LauncherActivity extends Activity {
         // 切到背景時暫停網頁動畫與計時器，避免在背景持續繪圖耗電
         if (webView != null) {
             webView.onPause();
-            webView.pauseTimers();
+            // pauseTimers() 會暫停「整個 App 所有 WebView」的 JS 計時器，包含 AdMob 插頁廣告自己的 WebView；
+            // 插頁顯示時本 Activity 也會進 onPause，若照常暫停，廣告會凍住、按 X 關不掉（2026-12-07 S25 實測）。
+            if (ads == null || !ads.isShowingFullScreenAd()) {
+                webView.pauseTimers();
+            }
         }
         if (ads != null) ads.onPause();
         super.onPause();
