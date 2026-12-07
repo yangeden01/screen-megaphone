@@ -6,6 +6,24 @@ plugins {
     id 'com.android.application'
 }
 
+// ── AdMob 廣告 ID（CLAUDE.md「廣告規則」）──────────────────────────────
+// debug 版一律用 Google 官方測試廣告。release 版只有在下面三個正式 ID 都填了才用正式廣告，
+// 否則也用測試廣告。正式 ID 要等「上真廣告前的 4 項阻擋條件」全部完成才可以填
+// （測試裝置登記、AdMob 後台確認已復權、各項聲明同步更新、確認目標對象）。
+// 廣告 ID 會打包進 APK，不是秘密，可以放在 repo。
+def admobTest = [
+    appId       : 'ca-app-pub-3940256099942544~3347511713',
+    banner      : 'ca-app-pub-3940256099942544/9214589741',
+    interstitial: 'ca-app-pub-3940256099942544/1033173712',
+]
+def admobRelease = [
+    appId       : '',
+    banner      : '',
+    interstitial: '',
+]
+def admobReleaseReady = admobRelease.values().every { it?.trim() }
+def admobForRelease = admobReleaseReady ? admobRelease : admobTest
+
 android {
     compileSdkVersion 36
     namespace "com.screenmegaphone.ledbanner"
@@ -19,6 +37,9 @@ android {
         // App 名稱（設定、應用程式資訊）與桌面圖示下的名稱
         resValue "string", "appName", "螢幕大聲公 - LED 手持彈幕"
         resValue "string", "launcherName", "螢幕大聲公"
+    }
+    buildFeatures {
+        buildConfig true
     }
     signingConfigs {
         release {
@@ -34,9 +55,19 @@ android {
         }
     }
     buildTypes {
+        debug {
+            manifestPlaceholders = [admobAppId: admobTest.appId]
+            buildConfigField "String", "ADMOB_BANNER_ID", "\"${admobTest.banner}\""
+            buildConfigField "String", "ADMOB_INTERSTITIAL_ID", "\"${admobTest.interstitial}\""
+            buildConfigField "boolean", "ADMOB_TEST_ADS", "true"
+        }
         release {
             minifyEnabled false
             signingConfig signingConfigs.release
+            manifestPlaceholders = [admobAppId: admobForRelease.appId]
+            buildConfigField "String", "ADMOB_BANNER_ID", "\"${admobForRelease.banner}\""
+            buildConfigField "String", "ADMOB_INTERSTITIAL_ID", "\"${admobForRelease.interstitial}\""
+            buildConfigField "boolean", "ADMOB_TEST_ADS", admobReleaseReady ? "false" : "true"
         }
     }
     compileOptions {
@@ -50,4 +81,7 @@ android {
 
 dependencies {
     implementation 'androidx.webkit:webkit:1.10.0'
+    // AdMob（Google Mobile Ads SDK）與 Google 同意聲明（UMP，歐盟／英國等地區必要）
+    implementation 'com.google.android.gms:play-services-ads:25.5.0'
+    implementation 'com.google.android.ump:user-messaging-platform:4.0.0'
 }

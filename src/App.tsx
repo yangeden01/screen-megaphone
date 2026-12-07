@@ -6,6 +6,8 @@ import { EditorControls } from './components/EditorControls';
 import { TemplatePicker } from './components/TemplatePicker';
 import { SavedBanners } from './components/SavedBanners';
 import { PWAInstallButton } from './components/PWAInstallButton';
+import { AdBannerSlot } from './components/AdBannerSlot';
+import { getAndroidBridge } from './utils/androidBridge';
 import { 
   Maximize2, 
   Sparkles, 
@@ -97,6 +99,15 @@ export default function App() {
     userManuallyExitedFullscreenRef.current = true;
     setIsFullscreen(false);
   }, []);
+
+  // 通知 Android 原生層進出全螢幕：插頁廣告的 20 秒計時與冷卻都在原生層判斷（CLAUDE.md 廣告規則）
+  useEffect(() => {
+    try {
+      getAndroidBridge()?.setFullscreenActive?.(isFullscreen);
+    } catch {
+      /* 網頁版或舊版 App 沒有這個介面 */
+    }
+  }, [isFullscreen]);
 
   // Automatically switch to full-screen display ONLY when user physically rotates phone to horizontal
   useEffect(() => {
@@ -429,6 +440,9 @@ export default function App() {
             />
           )}
         </div>
+
+        {/* 橫幅廣告：放在設定面板下方的內容裡，不固定在畫面底部（只在 Android App 內出現） */}
+        <AdBannerSlot suspended={isFullscreen} privacyLabel={t.adPrivacySettings} />
 
       </main>
 

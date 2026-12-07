@@ -94,6 +94,8 @@ export interface Translations {
   iosStep1: string;
   iosStep2: string;
   gotIt: string;
+  // 廣告（歐盟等地區需要的同意聲明設定入口）
+  adPrivacySettings: string;
   // Interstitial Ad
   // Bottom Card
 }
@@ -180,6 +182,7 @@ export const translations: Record<SupportedLanguage, Translations> = {
     iosStep1: '1. 點擊 Safari 瀏覽器底部的 「分享」 按鈕。',
     iosStep2: '2. 向下滾動並選擇 「加入主畫面」 (Add to Home Screen)。',
     gotIt: '我知道了',
+    adPrivacySettings: '廣告隱私設定',
   },
   'en': {
     appName: 'Screen Megaphone',
@@ -262,6 +265,7 @@ export const translations: Record<SupportedLanguage, Translations> = {
     iosStep1: '1. Tap the Share button at the bottom of Safari.',
     iosStep2: '2. Scroll down and tap "Add to Home Screen".',
     gotIt: 'Got It',
+    adPrivacySettings: 'Ad privacy settings',
   },
   'ja': {
     appName: '画面メガホン',
@@ -344,6 +348,7 @@ export const translations: Record<SupportedLanguage, Translations> = {
     iosStep1: '1. Safari 下部の「共有」ボタンをタップします。',
     iosStep2: '2. 下にスクロールして「ホーム画面に追加」を選択します。',
     gotIt: '了解しました',
+    adPrivacySettings: '広告のプライバシー設定',
   },
   'ko': {
     appName: '화면 메가폰',
@@ -426,6 +431,7 @@ export const translations: Record<SupportedLanguage, Translations> = {
     iosStep1: '1. Safari 브라우저 하단의 [공유] 버튼을 누르세요.',
     iosStep2: '2. 아래로 스크롤하여 [홈 화면에 추가]를 선택하세요.',
     gotIt: '확인했습니다',
+    adPrivacySettings: '광고 개인정보 설정',
   },
   'zh-CN': {
     appName: '屏幕大声公',
@@ -508,6 +514,7 @@ export const translations: Record<SupportedLanguage, Translations> = {
     iosStep1: '1. 点击 Safari 浏览器底部的「分享」按钮。',
     iosStep2: '2. 向下滚动并选择「添加到主屏幕」 (Add to Home Screen)。',
     gotIt: '我知道了',
+    adPrivacySettings: '广告隐私设置',
   },
 };
 

@@ -5,7 +5,12 @@
     FocusActivity、WebViewFallbackActivity、asset_statements、網域 intent-filter）都沒有用到，已移除。
     LauncherActivity 的類別名稱不可更改，否則使用者桌面上的捷徑會失效。
 -->
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <!-- AdMob 透過 WorkManager 間接帶進前景服務權限與服務，本 App 與廣告都不需要；
+         移除以免 Play Console 要求前景服務聲明。 -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" tools:node="remove" />
 
     <application
         android:allowBackup="true"
@@ -13,6 +18,22 @@
         android:label="@string/appName"
         android:supportsRtl="true"
         android:theme="@style/AppTheme">
+
+        <!-- AdMob App ID：由 app/build.gradle 依 debug／release 填入（未填正式 ID 時一律為 Google 測試 ID）。
+             SDK 會自動加入網路、網路狀態、廣告 ID 權限。 -->
+        <meta-data
+            android:name="com.google.android.gms.ads.APPLICATION_ID"
+            android:value="${admobAppId}" />
+        <meta-data
+            android:name="com.google.android.gms.ads.flag.OPTIMIZE_INITIALIZATION"
+            android:value="true" />
+        <meta-data
+            android:name="com.google.android.gms.ads.flag.OPTIMIZE_AD_LOADING"
+            android:value="true" />
+
+        <service
+            android:name="androidx.work.impl.foreground.SystemForegroundService"
+            tools:node="remove" />
 
         <activity
             android:name=".LauncherActivity"

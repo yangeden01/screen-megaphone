@@ -6,7 +6,7 @@ Play 正式版：**14 (1.0.8)**，2026-11-23 經內部測試軌實機驗證後�
 
 上架範圍（2026-11-24 Play Console 截圖）：正式版發布到 **178 個國家/地區**，裝置類型為手機、平板電腦、Desktop（Googlebook）、Android XR；當時正式版安裝次數 13。
 
-未驗證：Play App Signing 設定；本機無 Android SDK，Android 建置只在 CI 驗證過。以下標「待確認」的項目，第一次有 Play Console 截圖或資訊時要更新本檔。
+未驗證：Play App Signing 設定。雲端環境已允許 `dl.google.com`（2026-12-07），可自行下載 Android SDK（`/opt/android-sdk`，cmdline-tools＋platform 36＋build-tools 36.0.0，容器回收後要重裝）並跑 `./gradlew assembleDebug`；release 版本機沒有上傳金鑰，只能編譯到簽署前。以下標「待確認」的項目，第一次有 Play Console 截圖或資訊時要更新本檔。
 
 ## 工作規則
 
@@ -42,7 +42,7 @@ Play 正式版：**14 (1.0.8)**，2026-11-23 經內部測試軌實機驗證後�
 - `vite-plugin-pwa`：Service Worker 只在網頁版註冊（`src/main.tsx`）；在 Android App 內（偵測 `window.ScreenMegaphoneAndroid`）不註冊，並清掉舊版本留下的 Service Worker 與快取。
 - WebView 不開任何 file:// / content:// 存取權限（網頁經 `WebViewAssetLoader` 的 https 虛擬網域載入）。主題 `AppTheme`（`res/values/styles.xml`）為不透明深色背景。
 - AGP 8.9.1、JDK 17、compileSdk/targetSdk 36、minSdk 24。
-- 沒有後端。目前（v1.0.9）尚未接廣告、不連外部網址，這只是現況，**不是產品定位**。
+- 沒有後端。網頁本身只從 APK 載入、不連外部網址；只有 AdMob SDK 會連網（工作分支 `ccr-38495d83-ufubb8` 起，尚未上架）。已上架的 v1.0.8 沒有廣告、不連網，這只是當時的現況，**不是產品定位**。
 - **2026-12-07 決定：要接 AdMob 廣告。**「無廣告、完全離線」是先前的誤解，不得當成賣點或拿來反對加廣告。AdSense／AdMob 帳戶 11/11 起停權 29 天，預計 12/10 左右恢復，要以後台實際狀態為準；確認復權前只能用測試廣告。
 - **廣告規則（2026-12-07 使用者確認，源自 2026-11-08 AI Studio 版 `e788547` 的設計）**：
   - 主畫面（設定頁）保留一條橫幅廣告，**放在頁面內容裡**：設定面板（彈幕調校／範本／收藏）下方，要往下捲才看到，跟舊版模擬廣告同位置。**不固定在畫面底部、不貼著「開啟全螢幕」按鈕**，以免誤點（2026-12-07 使用者確認）。全螢幕展示時不顯示。
@@ -52,6 +52,12 @@ Play 正式版：**14 (1.0.8)**，2026-11-23 經內部測試軌實機驗證後�
   - 時間只算 App 在前景的時間（關螢幕、切背景不算）。自動橫向進入、轉回直向、返回鍵離開都套同一規則。
   - 進全螢幕時預先載入插頁；離開時還沒載好就略過，不讓使用者等。可開影片素材，但長度與可略過時間由 Google 決定。
   - 由網頁經 `ScreenMegaphoneAndroid` 通知原生層進出全螢幕，Java 端計時並顯示 AdMob。debug 版一律用測試廣告單元，自己的裝置設為測試裝置，絕不點自己的廣告。
+  - **實作（2026-12-07，測試廣告）**：
+    - 原生：`AdsController.java`（UMP 同意聲明 → 初始化 SDK、橫幅、插頁計時與冷卻）；`LauncherActivity` 以 `FrameLayout` 包 WebView，`ScreenMegaphoneAndroid` 新增 `setFullscreenActive`、`requestBanner`、`setBannerSlot`、`isPrivacyOptionsRequired`、`showPrivacyOptions`。冷卻時間存在 SharedPreferences（`ads`／`lastInterstitialAt`），重開 App 不會重設。
+    - 網頁：`src/components/AdBannerSlot.tsx`（版位、可見性判斷：捲動停 200 ms、整塊在畫面內、四角與中心用 `elementFromPoint` 確認沒被蓋住），`src/utils/androidBridge.ts`（介面型別），`App.tsx` 依 `isFullscreen` 呼叫 `setFullscreenActive`。原生回傳用 window 事件 `sm-banner`（高度，0＝收起）、`sm-privacy`。
+    - 廣告 ID 在 `app/build.gradle` 開頭：debug 一律 Google 測試 ID；release 只有 `admobRelease` 三個正式 ID 都填了才用正式廣告，否則也是測試廣告。測試裝置 ID 填在 `AdsController.TEST_DEVICE_IDS`。廣告內容分級暫限 T（目標對象確認後再調）。
+    - SDK：`play-services-ads` 25.5.0、`user-messaging-platform` 4.0.0。合併後權限：INTERNET、ACCESS_NETWORK_STATE、AD_ID、ACCESS_ADSERVICES_*、WAKE_LOCK；WorkManager 帶進的 FOREGROUND_SERVICE 與 SystemForegroundService 已在 Manifest 以 `tools:node="remove"` 移除（避免 Play 要求前景服務聲明）。
+    - 尚未完成：實機驗證（本機無模擬器）、正式 ID、測試裝置 ID、聲明更新（隱私權政策、資料安全性、Play「含廣告」、廣告 ID、商店文案刪「完全離線」）。
 
 ## 建置
 

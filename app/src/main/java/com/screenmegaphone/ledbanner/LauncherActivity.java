@@ -21,11 +21,13 @@ import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import android.widget.FrameLayout;
 import androidx.webkit.WebViewAssetLoader;
 
 public class LauncherActivity extends Activity {
     private static final String TAG = "ScreenMegaphone";
     private WebView webView;
+    private AdsController ads;
 
     // 設定畫面的淨空區（CSS px = dp），由系統 insets 計算後寫入網頁的 --sm-safe-* 變數
     private int safeTopDp, safeBottomDp, safeLeftDp, safeRightDp;
@@ -86,7 +88,13 @@ public class LauncherActivity extends Activity {
         settings.setBuiltInZoomControls(false);
         settings.setCacheMode(WebSettings.LOAD_DEFAULT);
 
-        // 只提供「螢幕常亮」一個方法給 App 內建網頁使用（Android WebView 不支援網頁 Wake Lock API）
+        // 根版面：WebView 滿版，AdMob 橫幅（原生 View）由 AdsController 疊在網頁回報的版位上
+        FrameLayout root = new FrameLayout(this);
+        root.setBackgroundColor(Color.parseColor("#09090b"));
+        root.addView(webView);
+        ads = new AdsController(this, root, webView);
+
+        // 給 App 內建網頁用的介面：螢幕常亮（WebView 不支援網頁 Wake Lock API）與廣告
         webView.addJavascriptInterface(new ScreenBridge(), "ScreenMegaphoneAndroid");
 
         webView.setWebChromeClient(new WebChromeClient() {
@@ -111,6 +119,7 @@ public class LauncherActivity extends Activity {
             public void onPageFinished(WebView view, String url) {
                 super.onPageFinished(view, url);
                 pushSafeInsetsToWeb();
+                if (ads != null) ads.onPageFinished();
             }
 
             @Override
@@ -141,7 +150,8 @@ public class LauncherActivity extends Activity {
         // Load virtual https URL served directly from APK assets folder
         webView.loadUrl("https://appassets.androidplatform.net/assets/web/index.html");
 
-        setContentView(webView);
+        setContentView(root);
+        ads.start();
     }
 
     /**
@@ -203,6 +213,39 @@ public class LauncherActivity extends Activity {
                 }
             });
         }
+
+        // ── 廣告（規則與計時都在 AdsController；這裡只切到 UI 執行緒） ──
+
+        @JavascriptInterface
+        public void setFullscreenActive(final boolean active) {
+            runOnUiThread(() -> ads.setFullscreenActive(active));
+        }
+
+        @JavascriptInterface
+        public void requestBanner(final int widthDp) {
+            runOnUiThread(() -> ads.requestBanner(widthDp));
+        }
+
+        @JavascriptInterface
+        public void setBannerSlot(final boolean visible, final float left, final float top,
+                                  final float width, final float height) {
+            runOnUiThread(() -> ads.setBannerSlot(visible, left, top, width, height));
+        }
+
+        @JavascriptInterface
+        public boolean isPrivacyOptionsRequired() {
+            return ads.isPrivacyOptionsRequired();
+        }
+
+        @JavascriptInterface
+        public void showPrivacyOptions() {
+            runOnUiThread(() -> ads.showPrivacyOptions());
+        }
+    }
+
+    /** 插頁廣告關閉後恢復沉浸式全螢幕 */
+    void restoreImmersive() {
+        hideSystemUI();
     }
 
     @Override
@@ -212,6 +255,7 @@ public class LauncherActivity extends Activity {
             webView.onPause();
             webView.pauseTimers();
         }
+        if (ads != null) ads.onPause();
         super.onPause();
     }
 
@@ -222,6 +266,7 @@ public class LauncherActivity extends Activity {
             webView.resumeTimers();
             webView.onResume();
         }
+        if (ads != null) ads.onResume();
     }
 
     private void hideSystemUI() {
@@ -241,6 +286,7 @@ public class LauncherActivity extends Activity {
     @Override
     public void onConfigurationChanged(Configuration newConfig) {
         super.onConfigurationChanged(newConfig);
+        if (ads != null) ads.onConfigurationChanged();
         hideSystemUI();
     }
 
@@ -263,6 +309,7 @@ public class LauncherActivity extends Activity {
 
     @Override
     protected void onDestroy() {
+        if (ads != null) ads.onDestroy();
         if (webView != null) {
             webView.destroy();
         }
