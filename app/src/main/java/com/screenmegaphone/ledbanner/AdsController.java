@@ -36,7 +36,8 @@ import java.util.concurrent.atomic.AtomicBoolean;
  *   <li>橫幅：放在設定頁內容裡。網頁回報佔位區塊的位置，原生 AdView 疊在那個位置上；
  *       捲動中、被遮住或全螢幕時隱藏並暫停自動更新。</li>
  *   <li>插頁：只在離開全螢幕時判斷。這次全螢幕在前景顯示滿 20 秒才放；上次插頁後 5 分鐘內不放。
- *       進全螢幕時預先載入，離開時沒載好就略過，不讓使用者等。</li>
+ *       在設定頁閒置時預先載入（不在全螢幕中載入，載入廣告很吃效能，會讓跑馬燈卡頓），
+ *       離開時沒載好就略過，不讓使用者等。</li>
  *   <li>先經 Google 同意聲明（UMP），可以要求廣告後才初始化 SDK。</li>
  * </ul>
  * debug 版與未填正式 ID 的 release 版一律使用 Google 測試廣告（app/build.gradle）。
@@ -50,6 +51,9 @@ final class AdsController {
     private static final long ROTATION_SETTLE_MS = 700L;    // 轉向後至少等這麼久
     private static final int MAX_SHOW_RETRIES = 5;
     private static final int BANNER_MAX_HEIGHT_DP = 120;
+    private static final long PRELOAD_DELAY_MS = 3_000L;      // 回到設定頁後等一下再載入
+    private static final long BANNER_RELOAD_DELAY_MS = 1_000L; // 離開全螢幕後再換新尺寸的橫幅
+    private static final long INTERSTITIAL_MAX_AGE_MS = 55 * 60_000L; // 插頁載入後 1 小時失效
 
     private static final String PREFS = "ads";
     private static final String PREF_LAST_INTERSTITIAL = "lastInterstitialAt";
@@ -86,6 +90,11 @@ final class AdsController {
     // 插頁
     private InterstitialAd interstitialAd;
     private boolean interstitialLoading = false;
+    private long interstitialLoadedAt = 0;
+    private final Runnable preloadRunnable = this::preloadInterstitial;
+    private final Runnable bannerReloadRunnable = () -> {
+        if (this.pendingBannerWidthDp > 0 && !this.fullscreenActive) loadBanner(this.pendingBannerWidthDp);
+    };
     private boolean fullscreenActive = false;
     private long fullscreenAccumMs = 0;
     private long fullscreenSegmentStart = -1;
@@ -129,10 +138,12 @@ final class AdsController {
             fullscreenSegmentStart = SystemClock.elapsedRealtime();
         }
         if (bannerView != null && bannerShown) bannerView.resume();
+        if (!fullscreenActive && !showingFullScreenAd) schedulePreload();
     }
 
     void onPause() {
         resumed = false;
+        handler.removeCallbacks(preloadRunnable);
         accumulateFullscreenTime();
         cancelPendingShow();
         if (bannerView != null) bannerView.pause();
@@ -150,6 +161,8 @@ final class AdsController {
     void onDestroy() {
         destroyed = true;
         cancelPendingShow();
+        handler.removeCallbacks(preloadRunnable);
+        handler.removeCallbacks(bannerReloadRunnable);
         if (bannerView != null) {
             bannerView.destroy();
             bannerView = null;
@@ -176,8 +189,8 @@ final class AdsController {
         new Thread(() -> MobileAds.initialize(activity, status -> handler.post(() -> {
             if (destroyed) return;
             sdkReady = true;
-            if (pendingBannerWidthDp > 0) loadBanner(pendingBannerWidthDp);
-            if (fullscreenActive && cooldownPassed()) preloadInterstitial();
+            if (pendingBannerWidthDp > 0 && !fullscreenActive) loadBanner(pendingBannerWidthDp);
+            schedulePreload();
         }))).start();
     }
 
@@ -185,8 +198,10 @@ final class AdsController {
 
     void requestBanner(int widthDp) {
         if (widthDp <= 0 || destroyed) return;
-        if (!sdkReady) {
-            pendingBannerWidthDp = widthDp;
+        // SDK 還沒好、或在全螢幕中（例如旋轉讓版位寬度改變）：先記下，等回到設定頁再載入，
+        // 避免載入廣告搶效能讓跑馬燈卡頓
+        if (!sdkReady || fullscreenActive) {
+            if (bannerView == null || widthDp != bannerWidthDp) pendingBannerWidthDp = widthDp;
             return;
         }
         if (bannerView != null && widthDp == bannerWidthDp) return;
@@ -220,13 +235,18 @@ final class AdsController {
             fullscreenSegmentStart = resumed ? SystemClock.elapsedRealtime() : -1;
             cancelPendingShow();
             hideBanner();
-            if (cooldownPassed()) preloadInterstitial();
+            // 全螢幕中不載入任何廣告（載入很吃效能，會讓跑馬燈卡頓）
+            handler.removeCallbacks(preloadRunnable);
+            handler.removeCallbacks(bannerReloadRunnable);
         } else {
             accumulateFullscreenTime();
             fullscreenActive = false;
             if (fullscreenAccumMs >= MIN_FULLSCREEN_MS && cooldownPassed()) {
                 scheduleInterstitial(0);
+            } else {
+                schedulePreload();
             }
+            if (pendingBannerWidthDp > 0) handler.postDelayed(bannerReloadRunnable, BANNER_RELOAD_DELAY_MS);
         }
     }
 
@@ -324,8 +344,18 @@ final class AdsController {
         return last == 0 || elapsed < 0 || elapsed >= INTERSTITIAL_COOLDOWN_MS;
     }
 
+    /** 在設定頁閒置一下後預先載入插頁（全螢幕中不載入） */
+    private void schedulePreload() {
+        handler.removeCallbacks(preloadRunnable);
+        if (!fullscreenActive && !destroyed) handler.postDelayed(preloadRunnable, PRELOAD_DELAY_MS);
+    }
+
     private void preloadInterstitial() {
-        if (!sdkReady || interstitialAd != null || interstitialLoading || destroyed) return;
+        if (interstitialAd != null && SystemClock.elapsedRealtime() - interstitialLoadedAt > INTERSTITIAL_MAX_AGE_MS) {
+            interstitialAd = null; // 過期的插頁不能放，丟掉重載
+        }
+        if (!sdkReady || interstitialAd != null || interstitialLoading || destroyed
+            || fullscreenActive || !resumed || showingFullScreenAd) return;
         interstitialLoading = true;
         InterstitialAd.load(activity, BuildConfig.ADMOB_INTERSTITIAL_ID, new AdRequest.Builder().build(),
             new InterstitialAdLoadCallback() {
@@ -333,6 +363,7 @@ final class AdsController {
                 public void onAdLoaded(InterstitialAd ad) {
                     interstitialLoading = false;
                     interstitialAd = ad;
+                    interstitialLoadedAt = SystemClock.elapsedRealtime();
                 }
 
                 @Override
@@ -362,6 +393,10 @@ final class AdsController {
 
     private void tryShowInterstitial(int attempt) {
         // 又回到全螢幕、App 不在前景、或沒有廣告：這次不放，不讓使用者等
+        if (interstitialAd != null && SystemClock.elapsedRealtime() - interstitialLoadedAt > INTERSTITIAL_MAX_AGE_MS) {
+            interstitialAd = null;
+            schedulePreload();
+        }
         if (destroyed || fullscreenActive || !resumed || interstitialAd == null || !cooldownPassed()) return;
         // 剛轉向（例如轉回直向自動離開全螢幕）：等畫面轉完再放
         boolean rotating = SystemClock.elapsedRealtime() - lastConfigChangeAt < ROTATION_SETTLE_MS;
@@ -381,11 +416,13 @@ final class AdsController {
             public void onAdDismissedFullScreenContent() {
                 showingFullScreenAd = false;
                 if (activity instanceof LauncherActivity) ((LauncherActivity) activity).restoreImmersive();
+                schedulePreload();
             }
 
             @Override
             public void onAdFailedToShowFullScreenContent(AdError error) {
                 showingFullScreenAd = false;
+                schedulePreload();
                 Log.w(TAG, "Interstitial failed to show: " + error.getCode() + " " + error.getMessage());
             }
         });

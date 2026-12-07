@@ -141,6 +141,21 @@ export const FullscreenDisplay: React.FC<FullscreenDisplayProps> = ({
     };
   }, []);
 
+  // 全螢幕點畫面只叫出控制列，不暫停跑馬燈（暫停只用控制列的按鈕）。
+  // 控制列隱藏時（透明但仍可點）的第一下只用來叫出控制列，不觸發底下的按鈕，避免誤按離開或暫停。
+  const hudHiddenAtPointerDownRef = useRef(false);
+  const handlePointerDownCapture = () => {
+    hudHiddenAtPointerDownRef.current = !showHUD;
+  };
+  const handleClickCapture = (e: React.MouseEvent) => {
+    if (hudHiddenAtPointerDownRef.current) {
+      hudHiddenAtPointerDownRef.current = false;
+      e.stopPropagation();
+      e.preventDefault();
+      resetHideTimer();
+    }
+  };
+
   const handleScreenClick = () => {
     resetHideTimer();
   };
@@ -189,6 +204,8 @@ export const FullscreenDisplay: React.FC<FullscreenDisplayProps> = ({
 
   return (
     <div
+      onPointerDownCapture={handlePointerDownCapture}
+      onClickCapture={handleClickCapture}
       onClick={handleScreenClick}
       onMouseMove={resetHideTimer}
       onTouchStart={resetHideTimer}
@@ -215,7 +232,6 @@ export const FullscreenDisplay: React.FC<FullscreenDisplayProps> = ({
         <MarqueeCanvas
           config={config}
           isPaused={isPaused}
-          onTogglePause={() => setIsPaused((prev) => !prev)}
           lang={lang}
         />
       </div>

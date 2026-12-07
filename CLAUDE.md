@@ -37,6 +37,7 @@ Play 正式版：**14 (1.0.8)**，2026-11-23 經內部測試軌實機驗證後�
 - 繁中的書法（Ma Shan Zheng）、可愛（ZCOOL KuaiLe）是簡體字型，部分繁體字（例如「應」）沒有字形，會退回粗黑體。
 - **字級**：滑桿值（36–130，沿用舊儲存值）換算成「文字高度佔畫面短邊的比例」50%–90%（`fontSizeToHeightRatio`），預覽與全螢幕同比例；置中、閃爍、來回模式若太寬會縮小到 92% 畫面寬。強制橫向是把畫布排成「視窗高 × 視窗寬」再轉 90 度。
 - **設定畫面淨空區**：App 一律沉浸式滿版，設定畫面要自己避開前鏡頭與手勢列。`LauncherActivity` 依系統 insets（Android 11+ 取狀態列／導覽列〔即使隱藏〕與挖孔的最大值；9–10 取挖孔安全範圍與手勢區）寫入 CSS 變數 `--sm-safe-top/bottom/left/right`，`App.tsx` 的頂部列、底部按鈕列與外框用它留白；網頁版預設為 `env(safe-area-inset-*)`。全螢幕展示畫面不套用，維持滿版。起因：Samsung S25 前鏡頭遮住語言切換（2026-12-07）。
+- **全螢幕點畫面**：只叫出控制列，不暫停跑馬燈（暫停只用控制列的按鈕；設定頁的預覽仍可點擊暫停）。控制列隱藏時透明按鈕仍在原位，第一下點擊只叫出控制列、不觸發按鈕（2026-12-07 使用者要求）。
 - **螢幕常亮**：Android WebView 不支援網頁 Wake Lock API，所以 `LauncherActivity` 提供 JS 介面 `ScreenMegaphoneAndroid.setKeepScreenOn(bool)`，`src/hooks/useWakeLock.ts` 在 App 內優先使用它；只在全螢幕時開啟。App 切到背景時會暫停 WebView。
 - `vite.config.ts` 用 `@vitejs/plugin-legacy`（Chrome ≥ 60、Android ≥ 7），舊版 WebView 黑屏問題靠它處理，不要移除（它需要 `terser`）。
 - `vite-plugin-pwa`：Service Worker 只在網頁版註冊（`src/main.tsx`）；在 Android App 內（偵測 `window.ScreenMegaphoneAndroid`）不註冊，並清掉舊版本留下的 Service Worker 與快取。
@@ -50,7 +51,7 @@ Play 正式版：**14 (1.0.8)**，2026-11-23 經內部測試軌實機驗證後�
   - 插頁廣告只在**離開全螢幕時**判斷：這次全螢幕連續顯示 **≥ 20 秒**才放一次；< 20 秒視為還在調整設定，不放。展示途中不插廣告。
   - **冷卻 5 分鐘**：上次插頁後 5 分鐘內不再放。
   - 時間只算 App 在前景的時間（關螢幕、切背景不算）。自動橫向進入、轉回直向、返回鍵離開都套同一規則。
-  - 進全螢幕時預先載入插頁；離開時還沒載好就略過，不讓使用者等。可開影片素材，但長度與可略過時間由 Google 決定。
+  - **全螢幕中不載入任何廣告**：插頁改在設定頁閒置 3 秒後預先載入（App 開啟、離開全螢幕、插頁關閉、回到前景時），載入後 55 分鐘內有效；旋轉造成的橫幅重載也延到離開全螢幕 1 秒後。起因：2026-12-07 S25 實測，進全螢幕或在全螢幕中轉向時跑馬燈卡約 10 秒（廣告載入與網頁共用 WebView 繪圖程序，會搶效能）。離開時還沒載好就略過，不讓使用者等。可開影片素材，但長度與可略過時間由 Google 決定。
   - 由網頁經 `ScreenMegaphoneAndroid` 通知原生層進出全螢幕，Java 端計時並顯示 AdMob。debug 版一律用測試廣告單元，自己的裝置設為測試裝置，絕不點自己的廣告。
   - **實作（2026-12-07，測試廣告）**：
     - 原生：`AdsController.java`（UMP 同意聲明 → 初始化 SDK、橫幅、插頁計時與冷卻）；`LauncherActivity` 以 `FrameLayout` 包 WebView，`ScreenMegaphoneAndroid` 新增 `setFullscreenActive`、`requestBanner`、`setBannerSlot`、`isPrivacyOptionsRequired`、`showPrivacyOptions`。冷卻時間存在 SharedPreferences（`ads`／`lastInterstitialAt`），重開 App 不會重設。
