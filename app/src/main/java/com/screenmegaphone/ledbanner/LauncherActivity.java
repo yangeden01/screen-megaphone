@@ -10,6 +10,7 @@ import android.os.Bundle;
 import android.util.Log;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.WindowInsets;
 import android.view.Window;
 import android.view.WindowManager;
 import android.webkit.ConsoleMessage;
@@ -25,6 +26,9 @@ import androidx.webkit.WebViewAssetLoader;
 public class LauncherActivity extends Activity {
     private static final String TAG = "ScreenMegaphone";
     private WebView webView;
+
+    // 設定畫面的淨空區（CSS px = dp），由系統 insets 計算後寫入網頁的 --sm-safe-* 變數
+    private int safeTopDp, safeBottomDp, safeLeftDp, safeRightDp;
 
     @SuppressLint("SetJavaScriptEnabled")
     @Override
@@ -93,7 +97,22 @@ public class LauncherActivity extends Activity {
             }
         });
 
+        // App 一律沉浸式滿版（狀態列、導覽列隱藏），設定畫面要自己避開前鏡頭與手勢列
+        webView.setOnApplyWindowInsetsListener(new View.OnApplyWindowInsetsListener() {
+            @Override
+            public WindowInsets onApplyWindowInsets(View v, WindowInsets insets) {
+                updateSafeInsets(insets);
+                return v.onApplyWindowInsets(insets);
+            }
+        });
+
         webView.setWebViewClient(new WebViewClient() {
+            @Override
+            public void onPageFinished(WebView view, String url) {
+                super.onPageFinished(view, url);
+                pushSafeInsetsToWeb();
+            }
+
             @Override
             public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
                 WebResourceResponse response = assetLoader.shouldInterceptRequest(request.getUrl());
@@ -123,6 +142,51 @@ public class LauncherActivity extends Activity {
         webView.loadUrl("https://appassets.androidplatform.net/assets/web/index.html");
 
         setContentView(webView);
+    }
+
+    /**
+     * 依系統 insets 計算設定畫面上下左右要留的淨空區。
+     * Android 11+：狀態列、導覽列（即使目前隱藏）與鏡頭挖孔取最大範圍；
+     * Android 9–10：鏡頭挖孔的安全範圍，加上 Android 10 的手勢區；更舊的版本沒有挖孔，不留。
+     */
+    private void updateSafeInsets(WindowInsets insets) {
+        int top = 0, bottom = 0, left = 0, right = 0;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            android.graphics.Insets bars = insets.getInsetsIgnoringVisibility(
+                WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout());
+            top = bars.top;
+            bottom = bars.bottom;
+            left = bars.left;
+            right = bars.right;
+        } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            android.view.DisplayCutout cutout = insets.getDisplayCutout();
+            if (cutout != null) {
+                top = cutout.getSafeInsetTop();
+                bottom = cutout.getSafeInsetBottom();
+                left = cutout.getSafeInsetLeft();
+                right = cutout.getSafeInsetRight();
+            }
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                bottom = Math.max(bottom, insets.getMandatorySystemGestureInsets().bottom);
+            }
+        }
+        float density = getResources().getDisplayMetrics().density;
+        safeTopDp = Math.round(top / density);
+        safeBottomDp = Math.round(bottom / density);
+        safeLeftDp = Math.round(left / density);
+        safeRightDp = Math.round(right / density);
+        pushSafeInsetsToWeb();
+    }
+
+    private void pushSafeInsetsToWeb() {
+        if (webView == null) return;
+        String js = "(function(s){"
+            + "s.setProperty('--sm-safe-top','" + safeTopDp + "px');"
+            + "s.setProperty('--sm-safe-bottom','" + safeBottomDp + "px');"
+            + "s.setProperty('--sm-safe-left','" + safeLeftDp + "px');"
+            + "s.setProperty('--sm-safe-right','" + safeRightDp + "px');"
+            + "})(document.documentElement.style);";
+        webView.evaluateJavascript(js, null);
     }
 
     private class ScreenBridge {

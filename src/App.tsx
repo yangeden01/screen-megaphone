@@ -235,9 +235,9 @@ export default function App() {
   };
 
   return (
-    <div className="min-h-screen bg-zinc-950 text-zinc-100 flex flex-col font-sans selection:bg-pink-500 selection:text-white pb-20 md:pb-12">
+    <div className="min-h-screen bg-zinc-950 text-zinc-100 flex flex-col font-sans selection:bg-pink-500 selection:text-white pb-[calc(var(--sm-safe-bottom)+5rem)] md:pb-[calc(var(--sm-safe-bottom)+3rem)] pl-[var(--sm-safe-left)] pr-[var(--sm-safe-right)]">
       {/* Top Bar following Top Bar Contract: 3 zones */}
-      <header className="sticky top-0 z-40 bg-zinc-950/85 backdrop-blur-md border-b border-zinc-800/80 px-3 sm:px-6 md:px-8 py-2.5 sm:py-3.5 flex items-center justify-between gap-2 sm:gap-6">
+      <header className="sticky top-0 z-40 bg-zinc-950/85 backdrop-blur-md border-b border-zinc-800/80 px-3 sm:px-6 md:px-8 pt-[calc(var(--sm-safe-top)+0.625rem)] pb-2.5 sm:pt-[calc(var(--sm-safe-top)+0.875rem)] sm:pb-3.5 flex items-center justify-between gap-2 sm:gap-6">
         {/* Zone 1: Brand wordmark */}
         <div className="flex items-center gap-2 shrink-0">
           <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-gradient-to-tr from-pink-500 via-amber-400 to-cyan-400 p-0.5 shadow-md shadow-pink-500/20">
@@ -433,7 +433,7 @@ export default function App() {
       </main>
 
       {/* Mobile Sticky Bottom CTA Bar (<15% viewport height cap) */}
-      <div className="fixed bottom-0 left-0 right-0 p-3 bg-zinc-950/90 backdrop-blur-md border-t border-zinc-800 md:hidden z-30 flex items-center gap-2.5">
+      <div className="fixed bottom-0 left-0 right-0 pt-3 pb-[calc(var(--sm-safe-bottom)+0.75rem)] pl-[calc(var(--sm-safe-left)+0.75rem)] pr-[calc(var(--sm-safe-right)+0.75rem)] bg-zinc-950/90 backdrop-blur-md border-t border-zinc-800 md:hidden z-30 flex items-center gap-2.5">
         <button
           onClick={handleOpenFullscreen}
           className="flex-1 h-11 rounded-xl bg-gradient-to-r from-pink-600 to-rose-600 hover:from-pink-500 hover:to-rose-500 text-white font-semibold text-sm flex items-center justify-center gap-2 shadow-lg shadow-pink-600/25 active:scale-[0.98] transition"

@@ -1,6 +1,18 @@
 @import "tailwindcss";
 @custom-variant dark (&:where(.dark, .dark *));
 
+/*
+  設定畫面的上下淨空區（避開前鏡頭挖孔、瀏海與手勢列）。
+  Android App 內由 LauncherActivity 依系統 insets 寫入這四個變數（CSS px）；
+  網頁版沿用瀏覽器的 env(safe-area-inset-*)。全螢幕展示畫面不使用，維持滿版。
+*/
+:root {
+  --sm-safe-top: env(safe-area-inset-top, 0px);
+  --sm-safe-bottom: env(safe-area-inset-bottom, 0px);
+  --sm-safe-left: env(safe-area-inset-left, 0px);
+  --sm-safe-right: env(safe-area-inset-right, 0px);
+}
+
 html, body, #root {
   width: 100%;
   min-height: 100%;

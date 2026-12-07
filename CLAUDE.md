@@ -36,6 +36,7 @@ Play 正式版：**14 (1.0.8)**，2026-11-23 經內部測試軌實機驗證後�
 - **字體裁切**（v1.0.9 起）：`gen-fonts.mjs` 用 `subset-font` 只保留常用字——中文字體 Big5 常用字＋GB2312、日文 JIS X 0208 第一水準（不含第二水準）、韓文 KS X 1001 的 2,350 音節；另外一律保留拉丁、標點、假名、全形字元與 `src/` 內出現的所有字。不在表內的字改用備援字體（Noto Sans TC → 系統字體），不會變方塊。字體 17.7 MB → 約 12 MB。結果有快取（`public/fonts/.stamp`），沒變就不重做；第一次約 30 秒。
 - 繁中的書法（Ma Shan Zheng）、可愛（ZCOOL KuaiLe）是簡體字型，部分繁體字（例如「應」）沒有字形，會退回粗黑體。
 - **字級**：滑桿值（36–130，沿用舊儲存值）換算成「文字高度佔畫面短邊的比例」50%–90%（`fontSizeToHeightRatio`），預覽與全螢幕同比例；置中、閃爍、來回模式若太寬會縮小到 92% 畫面寬。強制橫向是把畫布排成「視窗高 × 視窗寬」再轉 90 度。
+- **設定畫面淨空區**：App 一律沉浸式滿版，設定畫面要自己避開前鏡頭與手勢列。`LauncherActivity` 依系統 insets（Android 11+ 取狀態列／導覽列〔即使隱藏〕與挖孔的最大值；9–10 取挖孔安全範圍與手勢區）寫入 CSS 變數 `--sm-safe-top/bottom/left/right`，`App.tsx` 的頂部列、底部按鈕列與外框用它留白；網頁版預設為 `env(safe-area-inset-*)`。全螢幕展示畫面不套用，維持滿版。起因：Samsung S25 前鏡頭遮住語言切換（2026-12-07）。
 - **螢幕常亮**：Android WebView 不支援網頁 Wake Lock API，所以 `LauncherActivity` 提供 JS 介面 `ScreenMegaphoneAndroid.setKeepScreenOn(bool)`，`src/hooks/useWakeLock.ts` 在 App 內優先使用它；只在全螢幕時開啟。App 切到背景時會暫停 WebView。
 - `vite.config.ts` 用 `@vitejs/plugin-legacy`（Chrome ≥ 60、Android ≥ 7），舊版 WebView 黑屏問題靠它處理，不要移除（它需要 `terser`）。
 - `vite-plugin-pwa`：Service Worker 只在網頁版註冊（`src/main.tsx`）；在 Android App 內（偵測 `window.ScreenMegaphoneAndroid`）不註冊，並清掉舊版本留下的 Service Worker 與快取。
