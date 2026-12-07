@@ -59,7 +59,7 @@ Play 正式版：**14 (1.0.8)**，2026-11-23 經內部測試軌實機驗證後�
     - 廣告 ID 在 `app/build.gradle` 開頭：debug 一律 Google 測試 ID；release 只有 `admobRelease` 三個正式 ID 都填了才用正式廣告，否則也是測試廣告。測試裝置 ID 填在 `AdsController.TEST_DEVICE_IDS`。廣告內容分級暫限 T（目標對象確認後再調）。
     - SDK：`play-services-ads` 25.5.0、`user-messaging-platform` 4.0.0。合併後權限：INTERNET、ACCESS_NETWORK_STATE、AD_ID、ACCESS_ADSERVICES_*、WAKE_LOCK；WorkManager 帶進的 FOREGROUND_SERVICE 與 SystemForegroundService 已在 Manifest 以 `tools:node="remove"` 移除（避免 Play 要求前景服務聲明）。
     - **注意 `WebView.pauseTimers()` 是全 App 共用的**：插頁廣告顯示時 `LauncherActivity` 會進 onPause，若照常 pauseTimers，廣告自己的 WebView 也被凍住、按 X 關不掉（2026-12-07 S25 實測）。廣告顯示期間（`AdsController.isShowingFullScreenAd()`）不呼叫 pauseTimers。
-    - **S25 實機驗證（2026-12-07，`161e52a`，CI APK）**：插頁可按 X 關閉、進全螢幕與全螢幕中轉向不再卡頓、全螢幕點畫面不暫停，使用者回報都已解決。橫幅捲動顯示／隱藏、20 秒門檻與 5 分鐘冷卻未逐項回報。
+    - **S25 實機驗證（2026-12-07，`161e52a`，CI APK）**：插頁可按 X 關閉、進全螢幕與全螢幕中轉向不再卡頓、全螢幕點畫面不暫停，使用者回報都已解決；橫幅（捲動時隱藏、停下後出現、被蓋住時隱藏）、20 秒門檻、5 分鐘冷卻也確認正常。測試廣告版的功能實機驗證全部通過。
     - 尚未完成：正式 ID、測試裝置 ID、聲明更新（隱私權政策、資料安全性、Play「含廣告」、廣告 ID、商店文案刪「完全離線」）。
 
 ## 建置
