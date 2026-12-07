@@ -60,7 +60,9 @@ Play 正式版：**14 (1.0.8)**，2026-11-23 經內部測試軌實機驗證後�
     - SDK：`play-services-ads` 25.5.0、`user-messaging-platform` 4.0.0。合併後權限：INTERNET、ACCESS_NETWORK_STATE、AD_ID、ACCESS_ADSERVICES_*、WAKE_LOCK；WorkManager 帶進的 FOREGROUND_SERVICE 與 SystemForegroundService 已在 Manifest 以 `tools:node="remove"` 移除（避免 Play 要求前景服務聲明）。
     - **注意 `WebView.pauseTimers()` 是全 App 共用的**：插頁廣告顯示時 `LauncherActivity` 會進 onPause，若照常 pauseTimers，廣告自己的 WebView 也被凍住、按 X 關不掉（2026-12-07 S25 實測）。廣告顯示期間（`AdsController.isShowingFullScreenAd()`）不呼叫 pauseTimers。
     - **S25 實機驗證（2026-12-07，`161e52a`，CI APK）**：插頁可按 X 關閉、進全螢幕與全螢幕中轉向不再卡頓、全螢幕點畫面不暫停，使用者回報都已解決；橫幅（捲動時隱藏、停下後出現、被蓋住時隱藏）、20 秒門檻、5 分鐘冷卻也確認正常。測試廣告版的功能實機驗證全部通過。
-    - 尚未完成：正式 ID、測試裝置 ID、聲明更新（隱私權政策、資料安全性、Play「含廣告」、廣告 ID、商店文案刪「完全離線」）。
+    - 聲明文字已備妥（2026-12-07，未送出）：隱私權政策四份改為中英雙語並寫明 AdMob 蒐集項目；商店文案十語刪「完全離線」；Play「含廣告」、廣告 ID、資料安全性的填法整理在 `store-assets/play-ads-declarations.md`（依 Google 官方 25.5.0 資料揭露頁）。**都要等含廣告版本送審時才貼到 Play。**
+    - 尚未完成：正式 ID、測試裝置 ID、目標對象確認（影響隱私權政策兒童段與廣告設定）、Play 上隱私權政策網址是哪一個（待 Eden 確認）。
+    - 備忘：Google 官方頁標示 Mobile Ads SDK（Legacy）已進入維護模式，建議改用 GMA Next-Gen SDK；目前 25.5.0 仍是官方資料揭露頁所列版本，可以照用，之後再評估是否遷移。
 
 ## 建置
 
@@ -116,8 +118,8 @@ CI：`.github/workflows/build-android-aab.yml`，`main` push 或手動 dispatch 
 
 - 正本：`store-assets/play-listing.md`（2026-12-04 併入 main，`f35d20e`）。10 種語言：繁中（建議預設）、英、日、韓、簡中，以及西（es-419）、葡（pt-BR）、印尼、越、泰；後五種的完整說明末行註明 App 介面為英文。
 - 經 ChatGPT 兩輪審閱（Notion AI Discussion AIDISC-140，已結案），使用者核准後套用。30 個欄位都在 Play 上限（名稱 30／簡短 80／完整 4000 字元）內；pt-BR、vi 名稱剛好 30。貼上時保持 NFC，韓文、越文若被轉成 NFD 會超過 80。
-- 待使用者處理：貼到 Play Console（尚未貼）、資料安全性表單確認為「不收集資料」、母語者校稿（至少日、韓、泰）。
-- 文案只寫實際功能，不用「最好、第一、免費」等字眼；車窗用途一律寫「停車時」。功能有增減、加入廣告或開始連網時，要同步改這份文案（例如刪掉「完全離線」）。
+- 待使用者處理：貼到 Play Console（尚未貼；含廣告版本送審時一起貼）、資料安全性表單改依 `store-assets/play-ads-declarations.md` 填（含廣告後不再是「不收集資料」）、母語者校稿（至少日、韓、泰）。
+- 文案只寫實際功能，不用「最好、第一、免費」等字眼；車窗用途一律寫「停車時」。功能有增減時要同步改這份文案。「完全離線、不需要網路」已於 2026-12-07 為含廣告版本刪除。
 - Notion AI Discussion 的 Webhook 排程沒有這個 repo 的寫入權限（推送會 403）；要改 repo 請在有權限的 Claude 對話中處理。
 
 ## 上架流程

@@ -10,7 +10,7 @@
 - 第一組（繁中、英文、日文、韓文、簡中）是 App 介面本身支援的語言。第二組（西、葡、印尼、越、泰）App 介面會顯示英文，所以完整說明最後加了一行說明，避免使用者以為介面有該語言。
 - 翻譯是 AI 撰寫，上架前最好請會該語言的人看過，至少讀一次標題與簡短說明。
 - Play 政策不允許在標題或說明中使用「最好、第一名、免費、#1」等宣傳字眼或排名；本文案沒有使用。
-- 如果之後加入廣告（AdMob），要記得改掉「不需網路」等描述，並在 Play Console 勾選含廣告。
+- 2026-12-07：為含 AdMob 廣告的版本，十種語言都刪掉「完全離線、不需要網路」那一行（App 會連網載入廣告；依 CLAUDE.md，「無廣告、完全離線」不當賣點）。**含廣告版本送審時才貼上**；在那之前 Play 上的舊文案維持不動。Play Console 的廣告與資料聲明見 `store-assets/play-ads-declarations.md`。
 - 截圖（`store-assets/screenshot-*.jpg`）目前是中文畫面，各語言可沿用；之後可再補各語言的截圖。
 
 Play Console 操作：「拓展業務 → 商店資訊 → 主要商店資訊」，右上角「管理翻譯 → 新增自己的翻譯」，選語言後貼上下列文字。
@@ -55,7 +55,6 @@ Play Console 操作：「拓展業務 → 商店資訊 → 主要商店資訊」
 演唱會與偶像應援、機場接機舉牌、生日派對、告白、運動比賽加油、店面臨時公告、在吵雜環境中溝通。
 
 【安心使用】
-・完全離線運作，不需要網路
 ・不需註冊帳號
 ・介面支援繁體中文、簡體中文、English、日本語、한국어
 ```
@@ -96,7 +95,6 @@ GREAT FOR
 Concerts and fan cheering, airport pickup signs, birthday parties, love messages, sports games, quick shop notices and communicating in loud places.
 
 SIMPLE AND PRIVATE
-• Works completely offline, no internet needed
 • No account or sign-up
 • Interface in English, Traditional Chinese, Simplified Chinese, Japanese and Korean
 ```
@@ -137,7 +135,6 @@ SIMPLE AND PRIVATE
 ライブ・推し活の応援、空港でのお出迎えボード、誕生日パーティー、告白、スポーツ観戦、お店の臨時案内、騒がしい場所での会話。
 
 【安心して使える】
-・完全オフラインで動作、ネット接続は不要
 ・アカウント登録不要
 ・表示言語：日本語、English、繁體中文、简体中文、한국어
 ```
@@ -178,7 +175,6 @@ SIMPLE AND PRIVATE
 콘서트·아이돌 응원, 공항 마중 피켓, 생일 파티, 고백, 스포츠 경기 응원, 매장 임시 안내, 시끄러운 곳에서의 소통.
 
 [안심하고 사용]
-• 완전 오프라인 작동, 인터넷 불필요
 • 회원 가입 불필요
 • 지원 언어: 한국어, English, 日本語, 繁體中文, 简体中文
 ```
@@ -219,7 +215,6 @@ SIMPLE AND PRIVATE
 演唱会与偶像应援、机场接机举牌、生日派对、表白、体育比赛加油、店铺临时公告、在嘈杂环境中沟通。
 
 【放心使用】
-・完全离线运行，不需要网络
 ・无需注册账号
 ・界面支持简体中文、繁體中文、English、日本語、한국어
 ```
@@ -268,7 +263,6 @@ IDEAL PARA
 Conciertos y apoyo a artistas, carteles de bienvenida en el aeropuerto, cumpleaños, declaraciones de amor, partidos deportivos, avisos rápidos en tiendas y comunicarte en lugares ruidosos.
 
 SIMPLE Y PRIVADO
-• Funciona sin conexión, no necesita internet
 • Sin cuenta ni registro
 • La interfaz de la app está en inglés (también disponible en chino, japonés y coreano)
 ```
@@ -309,7 +303,6 @@ PERFEITO PARA
 Shows e torcida por artistas, placas de recepção no aeroporto, aniversários, declarações, jogos esportivos, avisos rápidos em lojas e comunicação em lugares barulhentos.
 
 SIMPLES E PRIVADO
-• Funciona totalmente offline, sem internet
 • Sem conta ou cadastro
 • A interface do app é em inglês (também disponível em chinês, japonês e coreano)
 ```
@@ -350,7 +343,6 @@ COCOK UNTUK
 Konser dan dukungan idola, papan penjemputan di bandara, pesta ulang tahun, menyatakan cinta, pertandingan olahraga, pengumuman toko, dan berkomunikasi di tempat bising.
 
 SEDERHANA DAN PRIVAT
-• Berfungsi sepenuhnya offline, tanpa internet
 • Tanpa akun atau pendaftaran
 • Antarmuka aplikasi dalam bahasa Inggris (juga tersedia dalam bahasa Tionghoa Tradisional dan Sederhana, Jepang, dan Korea)
 ```
@@ -391,7 +383,6 @@ PHÙ HỢP CHO
 Concert và cổ vũ thần tượng, bảng đón người ở sân bay, tiệc sinh nhật, tỏ tình, cổ vũ thể thao, thông báo nhanh ở cửa hàng và giao tiếp ở nơi ồn ào.
 
 ĐƠN GIẢN VÀ RIÊNG TƯ
-• Hoạt động hoàn toàn ngoại tuyến, không cần internet
 • Không cần tài khoản hay đăng ký
 • Giao diện ứng dụng bằng tiếng Anh (cũng có tiếng Trung, tiếng Nhật và tiếng Hàn)
 ```
@@ -432,7 +423,6 @@ Screen Megaphone เปลี่ยนหน้าจอมือถือขอ
 คอนเสิร์ตและเชียร์ศิลปิน ป้ายรับคนที่สนามบิน งานวันเกิด บอกรัก เชียร์กีฬา ประกาศหน้าร้าน และสื่อสารในที่เสียงดัง
 
 ใช้ง่ายและเป็นส่วนตัว
-• ใช้งานแบบออฟไลน์ได้ทั้งหมด ไม่ต้องใช้อินเทอร์เน็ต
 • ไม่ต้องสมัครหรือสร้างบัญชี
 • หน้าจอแอปเป็นภาษาอังกฤษ (มีภาษาจีน ญี่ปุ่น และเกาหลีด้วย)
 ```
