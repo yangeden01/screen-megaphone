@@ -41,7 +41,8 @@ Play 正式版：**14 (1.0.8)**，2026-11-23 經內部測試軌實機驗證後�
 - `vite-plugin-pwa`：Service Worker 只在網頁版註冊（`src/main.tsx`）；在 Android App 內（偵測 `window.ScreenMegaphoneAndroid`）不註冊，並清掉舊版本留下的 Service Worker 與快取。
 - WebView 不開任何 file:// / content:// 存取權限（網頁經 `WebViewAssetLoader` 的 https 虛擬網域載入）。主題 `AppTheme`（`res/values/styles.xml`）為不透明深色背景。
 - AGP 8.9.1、JDK 17、compileSdk/targetSdk 36、minSdk 24。
-- 沒有後端，也不連任何外部網址。
+- 沒有後端。目前（v1.0.9）尚未接廣告、不連外部網址，這只是現況，**不是產品定位**。
+- **2026-12-07 決定：要接 AdMob 廣告。**「無廣告、完全離線」是先前的誤解，不得當成賣點或拿來反對加廣告。AdSense／AdMob 帳戶 11/11 起停權 29 天，預計 12/10 左右恢復，要以後台實際狀態為準；確認復權前只能用測試廣告。
 
 ## 建置
 
@@ -86,7 +87,7 @@ CI：`.github/workflows/build-android-aab.yml`，`main` push 或手動 dispatch 
 ## 現況與風險（依優先順序，只回報，待使用者決定）
 
 1. ~~上傳金鑰外洩~~：2026-11-21 已重設上傳金鑰、CI 改用 Secrets、刪除 `release.keystore` 與寫死的密碼。2026-11-23 起新金鑰已正常使用。
-2. ~~模擬廣告~~：v1.0.3 已移除。要接真的 AdMob 須在 Android 原生層加 SDK，另案處理。
+2. ~~模擬廣告~~：v1.0.3 已移除。真的 AdMob 已決定要接（2026-12-07），須在 Android 原生層加 SDK。
 3. ~~APK 內含個人截圖~~：v1.0.5 已移除（AI Studio 截圖、`.aistudio/`）。Play 商店圖片移到 repo 根目錄 `store-assets/`，不再打包進 APK。舊截圖仍留在 git 歷史，要徹底清除需改寫歷史，未處理。
 4. ~~上架教學卡片~~：v1.0.3 已移除；未使用的翻譯字串於 v1.0.8 清除。
 5. ~~舊建置產物累積~~：v1.0.5 已改成每次建置先清空，且不再提交建置產物。
