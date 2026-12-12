@@ -16,10 +16,11 @@ def admobTest = [
     banner      : 'ca-app-pub-3940256099942544/9214589741',
     interstitial: 'ca-app-pub-3940256099942544/1033173712',
 ]
+// 2026-12-12 小架在 AdMob 後台建立（App：屏幕大声公 - LED 滚动字幕／com.screenmegaphone.ledbanner）
 def admobRelease = [
-    appId       : '',
-    banner      : '',
-    interstitial: '',
+    appId       : 'ca-app-pub-7732369001198376~4756850571',
+    banner      : 'ca-app-pub-7732369001198376/7624501154', // SM_Banner_Settings
+    interstitial: 'ca-app-pub-7732369001198376/5878360558', // SM_Interstitial_ExitFullscreen
 ]
 def admobReleaseReady = admobRelease.values().every { it?.trim() }
 def admobForRelease = admobReleaseReady ? admobRelease : admobTest
@@ -31,8 +32,8 @@ android {
         applicationId "com.screenmegaphone.ledbanner"
         minSdkVersion 24
         targetSdkVersion 36
-        versionCode 15
-        versionName "1.0.9"
+        versionCode 16
+        versionName "1.0.10"
 
         // App 名稱（設定、應用程式資訊）與桌面圖示下的名稱
         resValue "string", "appName", "螢幕大聲公 - LED 手持彈幕"

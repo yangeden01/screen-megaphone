@@ -61,7 +61,8 @@ final class AdsController {
     /**
      * 測試裝置的 AdMob 裝置 ID（Eden 的手機與平板）。從 Play 版 App 開啟時的 logcat 取得
      * （"Use RequestConfiguration.Builder().setTestDeviceIds(...)" 那一行），ID 隨簽章不同。
-     * 上正式廣告前必須填好（CLAUDE.md 阻擋條件 1）。
+     * 2026-12-12：S25 與平板 Tab S8+ 已改在 AdMob 後台「設定 › 測試裝置」以廣告 ID 登記（同帳戶共用），
+     * 後台登記即會收到測試廣告；這裡的程式端清單是第二道保險，取得 logcat ID 後再補。
      */
     private static final List<String> TEST_DEVICE_IDS = Arrays.asList(
         // "XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX", // Samsung S25（待取得）
