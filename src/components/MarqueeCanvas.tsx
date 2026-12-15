@@ -36,7 +36,6 @@ export const MarqueeCanvas: React.FC<MarqueeCanvasProps> = ({
   const blinkTimerRef = useRef<number>(0);
   const rainbowOffsetRef = useRef<number>(0);
 
-  const offscreenCanvasRef = useRef<HTMLCanvasElement | null>(null);
   // 背景格點只在尺寸或點距改變時重畫一次
   const gridCacheRef = useRef<{ key: string; canvas: HTMLCanvasElement } | null>(null);
   // 發光點預繪圖快取，key = 顏色|點大小|光暈|dpr
@@ -143,6 +142,8 @@ export const MarqueeCanvas: React.FC<MarqueeCanvasProps> = ({
   );
 
   // Main rendering loop
+  // 效能原則（SMG-14）：會發光、會模糊的部分只在設定或尺寸改變時畫一次存起來，
+  // 每一格只搬動位置；不在每一格量字寬、設字型、讀回像素。
   useEffect(() => {
     if (suspended) return;
     const canvas = canvasRef.current;
@@ -154,16 +155,172 @@ export const MarqueeCanvas: React.FC<MarqueeCanvasProps> = ({
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     const w = dimensions.width;
     const h = dimensions.height;
-    
+
     canvas.width = w * dpr;
     canvas.height = h * dpr;
     ctx.scale(dpr, dpr);
 
-    // Prepare reusable offscreen canvas for dot-matrix and pixel-art modes
-    if (!offscreenCanvasRef.current) {
-      offscreenCanvasRef.current = document.createElement('canvas');
+    const text = config.text;
+    const hasText = text.trim().length > 0;
+
+    // ---- 文字排版：只算一次 ----
+    // 字級依畫面短邊自動縮放：橫向時撐滿高度；直向時不會大到一次只看到一個字
+    let currentFontSize = Math.max(12, Math.min(w, h) * fontSizeToHeightRatio(config.fontSize));
+    let { fontString } = resolveCanvasFont(config.fontFamily, lang, currentFontSize);
+    ctx.font = fontString;
+    let textWidth = ctx.measureText(text).width;
+
+    // 不捲動的模式（置中、閃爍、來回）文字必須完整放進畫面，太寬就縮小
+    const mustFitWidth =
+      config.direction === 'static' || config.direction === 'blink' || config.direction === 'bounce';
+    const maxWidth = w * 0.92;
+    if (mustFitWidth && textWidth > maxWidth && textWidth > 0) {
+      currentFontSize = Math.max(12, currentFontSize * (maxWidth / textWidth));
+      ({ fontString } = resolveCanvasFont(config.fontFamily, lang, currentFontSize));
+      ctx.font = fontString;
+      textWidth = ctx.measureText(text).width;
     }
-    const offCanvas = offscreenCanvasRef.current;
+    ctx.textBaseline = 'middle';
+
+    // 畫布單邊上限（舊手機超過會畫不出來或吃太多記憶體）
+    const LAYER_MAX = 8192;
+
+    // ---- 發光／陰影層快取（霓虹、3D 描邊、純淨平滑）----
+    // 低解析度預繪：光暈本來就是模糊的，降解析度看不出差別；清晰的字身每格另外畫。
+    type GlowLayer = { canvas: HTMLCanvasElement; pad: number; cssW: number; cssH: number };
+    const strokeWidth = Math.max(4, Math.round(currentFontSize / 9));
+    const offset3D = Math.max(3, Math.round(currentFontSize / 18));
+    const glowLayers = new Map<string, GlowLayer>();
+    const getGlowLayer = (kind: 'neon' | 'outline' | 'clean', color: string): GlowLayer => {
+      const cacheKey = `${kind}|${color}`;
+      const hit = glowLayers.get(cacheKey);
+      if (hit) return hit;
+
+      const glow = config.glowIntensity;
+      // 裝置像素，與原本畫法相同
+      const maxBlur = kind === 'neon' ? glow * 5 : kind === 'outline' ? glow * 2.2 : glow * 1.2;
+      const extra = kind === 'outline' ? strokeWidth + 4 + offset3D : kind === 'clean' ? 4 : 0;
+      const pad = Math.ceil((maxBlur / dpr) * 1.6 + extra + currentFontSize * 0.15 + 4);
+      const cssW = textWidth + pad * 2;
+      const cssH = currentFontSize * 1.3 + pad * 2;
+      const s = Math.min(0.5, LAYER_MAX / cssW, LAYER_MAX / cssH);
+
+      const c = document.createElement('canvas');
+      c.width = Math.max(1, Math.ceil(cssW * s));
+      c.height = Math.max(1, Math.ceil(cssH * s));
+      const g = c.getContext('2d');
+      if (g) {
+        g.scale(s, s);
+        g.font = fontString;
+        g.textBaseline = 'middle';
+        const cy = cssH / 2;
+        // shadowBlur 不受縮放影響，要自己換算成這張圖的像素
+        const blurScale = s / dpr;
+        if (kind === 'neon') {
+          const passes = [glow * 5, glow * 3, glow * 1.5, Math.max(2, glow * 0.8)];
+          for (const blur of passes) {
+            g.shadowColor = color;
+            g.shadowBlur = blur * blurScale;
+            g.fillStyle = color;
+            g.fillText(text, pad, cy);
+          }
+        } else if (kind === 'clean') {
+          // 只要偏右下的黑色陰影；字身每格另外畫清晰的
+          g.shadowColor = 'rgba(0, 0, 0, 0.95)';
+          g.shadowBlur = glow > 0 ? glow * 1.2 * blurScale : 0;
+          g.shadowOffsetX = 3 * blurScale;
+          g.shadowOffsetY = 3 * blurScale;
+          g.fillStyle = 'rgba(0, 0, 0, 0.95)';
+          g.fillText(text, pad, cy);
+        } else {
+          g.strokeStyle = 'rgba(0, 0, 0, 0.95)';
+          g.lineWidth = strokeWidth + 4;
+          g.lineJoin = 'round';
+          g.lineCap = 'round';
+          g.miterLimit = 2;
+          g.shadowColor = color;
+          g.shadowBlur = glow * 2.2 * blurScale;
+          g.strokeText(text, pad + offset3D, cy + offset3D);
+        }
+      }
+      const layer = { canvas: c, pad, cssW, cssH };
+      glowLayers.set(cacheKey, layer);
+      return layer;
+    };
+
+    // ---- 邊框快取 ----
+    let borderLayer: HTMLCanvasElement | null = null;
+    if (config.hasBorder) {
+      const bc = document.createElement('canvas');
+      bc.width = Math.ceil(w * dpr);
+      bc.height = Math.ceil(h * dpr);
+      const g = bc.getContext('2d');
+      if (g) {
+        g.scale(dpr, dpr);
+        g.shadowBlur = 12;
+        g.shadowColor = config.borderColor || '#38bdf8';
+        g.strokeStyle = config.borderColor || '#38bdf8';
+        g.lineWidth = 4;
+        g.strokeRect(6, 6, w - 12, h - 12);
+      }
+      borderLayer = bc;
+    }
+
+    // ---- LED 點陣：文字亮點分布預先算好 ----
+    // 每一格只依捲動位置平移；保留 4 種次格位移，移動仍然平順。
+    const dotPitch = Math.max(config.dotSize + config.dotGap, 6);
+    const bgCols = Math.ceil(w / dotPitch);
+    const bgRows = Math.ceil(h / dotPitch);
+    const pitch = config.dotSize + config.dotGap;
+    const matrixCols = Math.ceil(w / pitch);
+    const matrixRows = Math.ceil(h / pitch);
+    const LED_PHASES = 4;
+    let ledMasks: Uint8Array[] | null = null;
+    let maskCols = 0;
+    let maskMargin = 0;
+    if (config.renderMode === 'led-matrix' && hasText) {
+      const gridFontSize = currentFontSize / pitch;
+      maskMargin = Math.ceil(gridFontSize * 0.15) + 2;
+      maskCols = Math.min(LAYER_MAX, Math.ceil(textWidth / pitch + gridFontSize * 0.3) + maskMargin * 2);
+      const mc = document.createElement('canvas');
+      mc.width = Math.max(1, maskCols);
+      mc.height = Math.max(1, matrixRows);
+      const m = mc.getContext('2d', { willReadFrequently: true });
+      if (m) {
+        const { fontString: gridFont } = resolveCanvasFont(config.fontFamily, lang, gridFontSize);
+        ledMasks = [];
+        for (let p = 0; p < LED_PHASES; p++) {
+          m.fillStyle = '#000000';
+          m.fillRect(0, 0, mc.width, mc.height);
+          m.font = gridFont;
+          m.textBaseline = 'middle';
+          m.fillStyle = '#ffffff';
+          m.fillText(text, maskMargin + p / LED_PHASES, matrixRows / 2);
+          const data = m.getImageData(0, 0, mc.width, mc.height).data;
+          const mask = new Uint8Array(mc.width * mc.height);
+          for (let i = 0; i < mask.length; i++) mask[i] = data[i * 4];
+          ledMasks.push(mask);
+        }
+        maskCols = mc.width;
+      }
+    }
+
+    const getFillStyle = (time: number): string | CanvasGradient => {
+      if (config.colorPreset === 'rainbow') {
+        const grad = ctx.createLinearGradient(0, 0, w, 0);
+        for (let i = 0; i <= 6; i++) {
+          const stop = i / 6;
+          const hue = (stop * 360 + rainbowOffsetRef.current * 80) % 360;
+          grad.addColorStop(stop, `hsl(${hue}, 100%, 65%)`);
+        }
+        return grad;
+      }
+      if (config.colorPreset === 'police-strobe') {
+        const strobeToggle = Math.floor(time * 0.006) % 2 === 0;
+        return strobeToggle ? '#ef4444' : '#3b82f6';
+      }
+      return config.textColor;
+    };
 
     const render = (time: number) => {
       if (!lastTimeRef.current) lastTimeRef.current = time;
@@ -195,12 +352,6 @@ export const MarqueeCanvas: React.FC<MarqueeCanvasProps> = ({
         ctx.scale(-1, 1);
       }
 
-      // Draw subtle background grid pattern for stadium LED screen feel
-      const dotPitch = Math.max(config.dotSize + config.dotGap, 6);
-      ctx.fillStyle = 'rgba(255, 255, 255, 0.04)';
-      const cols = Math.ceil(w / dotPitch);
-      const rows = Math.ceil(h / dotPitch);
-
       // Render dot matrix pattern if in LED matrix mode
       if (config.renderMode === 'led-matrix') {
         const gridKey = `${w}x${h}@${dpr}|${dotPitch}|${config.dotSize}`;
@@ -215,8 +366,8 @@ export const MarqueeCanvas: React.FC<MarqueeCanvasProps> = ({
             g.fillStyle = 'rgba(255, 255, 255, 0.06)';
             const dotR = Math.max(0.5, config.dotSize / 2 - 0.5);
             g.beginPath();
-            for (let r = 0; r < rows; r++) {
-              for (let c = 0; c < cols; c++) {
+            for (let r = 0; r < bgRows; r++) {
+              for (let c = 0; c < bgCols; c++) {
                 const cx = c * dotPitch + dotPitch / 2;
                 const cy = r * dotPitch + dotPitch / 2;
                 g.moveTo(cx + dotR, cy);
@@ -232,31 +383,11 @@ export const MarqueeCanvas: React.FC<MarqueeCanvasProps> = ({
       } else if (config.renderMode === 'pixel-art') {
         // Subtle 8-bit retro arcade background grid lines
         const blockSize = Math.max(3, Math.min(8, Math.round(config.fontSize / 15)));
-        const gridCols = Math.ceil(w / blockSize);
         const gridRows = Math.ceil(h / blockSize);
         ctx.fillStyle = 'rgba(255, 255, 255, 0.02)';
         for (let r = 0; r < gridRows; r += 2) {
           ctx.fillRect(0, r * blockSize, w, 1);
         }
-      }
-
-      // Dynamically resolve optimal font family stack based on active language
-      // 字級依畫面短邊自動縮放：橫向時撐滿高度；直向時不會大到一次只看到一個字
-      let currentFontSize = Math.max(12, Math.min(w, h) * fontSizeToHeightRatio(config.fontSize));
-      let { fontString } = resolveCanvasFont(config.fontFamily, lang, currentFontSize);
-      ctx.font = fontString;
-      ctx.textBaseline = 'middle';
-      let textWidth = ctx.measureText(config.text).width;
-
-      // 不捲動的模式（置中、閃爍、來回）文字必須完整放進畫面，太寬就縮小
-      const mustFitWidth =
-        config.direction === 'static' || config.direction === 'blink' || config.direction === 'bounce';
-      const maxWidth = w * 0.92;
-      if (mustFitWidth && textWidth > maxWidth && textWidth > 0) {
-        currentFontSize = Math.max(12, currentFontSize * (maxWidth / textWidth));
-        ({ fontString } = resolveCanvasFont(config.fontFamily, lang, currentFontSize));
-        ctx.font = fontString;
-        textWidth = ctx.measureText(config.text).width;
       }
 
       // Calculate speed
@@ -295,64 +426,56 @@ export const MarqueeCanvas: React.FC<MarqueeCanvasProps> = ({
       // If blinking and currently off, skip drawing the text
       const shouldDrawText = !config.isBlinking || blinkStateRef.current;
 
-      if (shouldDrawText && config.text.trim().length > 0) {
+      if (shouldDrawText && hasText) {
         if (config.renderMode === 'led-matrix') {
           // ========================================================
           // MODE 1: PHYSICAL LED DOT-MATRIX DIODE RENDERER
-          // Circular glowing diodes with dot-gap and bright diode cores
+          // 亮點分布已預先算好，這裡只依位置平移、貼上預繪的發光點
           // ========================================================
-          const pitch = config.dotSize + config.dotGap;
-          const matrixCols = Math.ceil(w / pitch);
-          const matrixRows = Math.ceil(h / pitch);
+          if (ledMasks) {
+            const base = textX / pitch;
+            let originCol = Math.floor(base);
+            let phase = Math.round((base - originCol) * LED_PHASES);
+            if (phase >= LED_PHASES) {
+              phase = 0;
+              originCol += 1;
+            }
+            const mask = ledMasks[phase];
+            // 畫面第 c 欄 = 預算圖第 (c - originCol + maskMargin) 欄
+            const shift = originCol - maskMargin;
+            const mStart = Math.max(0, -shift);
+            const mEnd = Math.min(maskCols, matrixCols - shift);
+            const fullRadius = (config.dotSize / 2) * 1.2;
+            const strobeToggle = Math.floor(time * 0.006) % 2 === 0;
+            const plainSprite =
+              config.colorPreset !== 'rainbow' && config.colorPreset !== 'police-strobe'
+                ? getDotSprite(config.textColor, config.dotSize, config.glowIntensity, dpr)
+                : null;
 
-          if (offCanvas.width !== matrixCols || offCanvas.height !== matrixRows) {
-            offCanvas.width = matrixCols;
-            offCanvas.height = matrixRows;
-          }
-          const offCtx = offCanvas.getContext('2d', { willReadFrequently: true });
-
-          if (offCtx) {
-            offCtx.fillStyle = '#000000';
-            offCtx.fillRect(0, 0, matrixCols, matrixRows);
-            
-            const gridFontSize = currentFontSize / pitch;
-            const { fontString: offFontString } = resolveCanvasFont(config.fontFamily, lang, gridFontSize);
-            offCtx.font = offFontString;
-            offCtx.textBaseline = 'middle';
-            offCtx.fillStyle = '#ffffff';
-
-            const gridTextX = textX / pitch;
-            const gridTextY = matrixRows / 2;
-            offCtx.fillText(config.text, gridTextX, gridTextY);
-
-            const imgData = offCtx.getImageData(0, 0, matrixCols, matrixRows);
-            const data = imgData.data;
-
-            // Draw circular glowing diode units
-            for (let r = 0; r < matrixRows; r++) {
-              for (let c = 0; c < matrixCols; c++) {
-                const idx = (r * matrixCols + c) * 4;
-                const brightness = data[idx] / 255;
-                
-                if (brightness > 0.18) {
-                  const cx = c * pitch + pitch / 2;
+            for (let m = mStart; m < mEnd; m++) {
+              const c = m + shift;
+              let sprite = plainSprite;
+              if (!sprite) {
+                let litColor: string;
+                if (config.colorPreset === 'rainbow') {
+                  litColor = getRainbowColor(c / matrixCols, rainbowOffsetRef.current);
+                } else {
+                  const isLeftHalf = c < matrixCols / 2;
+                  litColor = strobeToggle
+                    ? (isLeftHalf ? '#ef4444' : '#3b82f6')
+                    : (isLeftHalf ? '#3b82f6' : '#ef4444');
+                }
+                sprite = getDotSprite(litColor, config.dotSize, config.glowIntensity, dpr);
+              }
+              const cx = c * pitch + pitch / 2;
+              for (let r = 0; r < matrixRows; r++) {
+                const v = mask[r * maskCols + m];
+                if (v > 45) {
+                  const brightness = v / 255;
+                  if (brightness <= 0.18) continue;
                   const cy = r * pitch + pitch / 2;
                   const dotRadius = (config.dotSize / 2) * Math.min(1.2, brightness * 1.1);
-
-                  let litColor = config.textColor;
-                  if (config.colorPreset === 'rainbow') {
-                    litColor = getRainbowColor(c / matrixCols, rainbowOffsetRef.current);
-                  } else if (config.colorPreset === 'police-strobe') {
-                    const isLeftHalf = c < matrixCols / 2;
-                    const strobeToggle = Math.floor(time * 0.006) % 2 === 0;
-                    litColor = strobeToggle
-                      ? (isLeftHalf ? '#ef4444' : '#3b82f6')
-                      : (isLeftHalf ? '#3b82f6' : '#ef4444');
-                  }
-
-                  // 貼上預繪的發光點，依亮度縮放（取代逐點 shadowBlur）
-                  const sprite = getDotSprite(litColor, config.dotSize, config.glowIntensity, dpr);
-                  const scale = Math.max(1, dotRadius) / ((config.dotSize / 2) * 1.2);
+                  const scale = Math.max(1, dotRadius) / fullRadius;
                   const size = sprite.half * 2 * scale;
                   ctx.drawImage(sprite.canvas, cx - size / 2, cy - size / 2, size, size);
                 }
@@ -362,144 +485,64 @@ export const MarqueeCanvas: React.FC<MarqueeCanvasProps> = ({
         } else if (config.renderMode === 'outline-stroke' || config.renderMode === 'pixel-art') {
           // ========================================================
           // MODE 2: 3D DUO-TONE OUTLINE STROKE (雙色立體描邊)
-          // Concert idol & stadium cheer style: Ultra-sharp contrasting border + 3D extrusion
-          // Guarantees 100% CJK Chinese character legibility without stroke bleeding
+          // 發光的立體陰影用預繪圖；清晰的描邊與字身每格畫
           // ========================================================
-          let fillStyle: string | CanvasGradient = config.textColor;
-
-          if (config.colorPreset === 'rainbow') {
-            const grad = ctx.createLinearGradient(0, 0, w, 0);
-            for (let i = 0; i <= 6; i++) {
-              const stop = i / 6;
-              const hue = (stop * 360 + rainbowOffsetRef.current * 80) % 360;
-              grad.addColorStop(stop, `hsl(${hue}, 100%, 65%)`);
-            }
-            fillStyle = grad;
-          } else if (config.colorPreset === 'police-strobe') {
-            const strobeToggle = Math.floor(time * 0.006) % 2 === 0;
-            fillStyle = strobeToggle ? '#ef4444' : '#3b82f6';
-          }
-
-          const strokeWidth = Math.max(4, Math.round(currentFontSize / 9));
-          const offset3D = Math.max(3, Math.round(currentFontSize / 18));
+          const fillStyle = getFillStyle(time);
+          const shadowColor = typeof fillStyle === 'string' ? fillStyle : '#f43f5e';
+          const layer = getGlowLayer('outline', shadowColor);
+          ctx.drawImage(layer.canvas, textX - layer.pad, textY - layer.cssH / 2, layer.cssW, layer.cssH);
 
           ctx.save();
-
-          // 1. 3D Drop Extrusion Shadow for stadium depth
-          ctx.strokeStyle = 'rgba(0, 0, 0, 0.95)';
-          ctx.lineWidth = strokeWidth + 4;
           ctx.lineJoin = 'round';
           ctx.lineCap = 'round';
           ctx.miterLimit = 2;
-          ctx.shadowColor = typeof fillStyle === 'string' ? fillStyle : '#f43f5e';
-          ctx.shadowBlur = config.glowIntensity * 2.2;
-          ctx.strokeText(config.text, textX + offset3D, textY + offset3D);
 
-          // 2. Thick contrasting black outline: keeps Chinese characters razor-sharp!
-          ctx.shadowBlur = 0;
+          // Thick contrasting black outline: keeps Chinese characters razor-sharp!
           ctx.strokeStyle = '#000000';
           ctx.lineWidth = strokeWidth;
-          ctx.strokeText(config.text, textX, textY);
+          ctx.strokeText(text, textX, textY);
 
-          // 3. Inner neon highlight border
+          // Inner neon highlight border
           ctx.strokeStyle = 'rgba(255, 255, 255, 0.8)';
           ctx.lineWidth = Math.max(1.5, strokeWidth * 0.28);
-          ctx.strokeText(config.text, textX, textY);
+          ctx.strokeText(text, textX, textY);
 
-          // 4. Vibrant foreground fill
+          // Vibrant foreground fill
           ctx.fillStyle = fillStyle;
-          ctx.fillText(config.text, textX, textY);
+          ctx.fillText(text, textX, textY);
 
           ctx.restore();
         } else if (config.renderMode === 'neon-glow') {
           // ========================================================
           // MODE 3: VECTOR NEON TUBE GLOW
-          // Smooth blooming multi-pass neon radiance with bright white filament
+          // 多層光暈用預繪圖，每格只貼圖＋畫一次清晰的燈管字身
           // ========================================================
-          let fillStyle: string | CanvasGradient = config.textColor;
-
-          if (config.colorPreset === 'rainbow') {
-            const grad = ctx.createLinearGradient(0, 0, w, 0);
-            for (let i = 0; i <= 6; i++) {
-              const stop = i / 6;
-              const hue = (stop * 360 + rainbowOffsetRef.current * 80) % 360;
-              grad.addColorStop(stop, `hsl(${hue}, 100%, 65%)`);
-            }
-            fillStyle = grad;
-          } else if (config.colorPreset === 'police-strobe') {
-            const strobeToggle = Math.floor(time * 0.006) % 2 === 0;
-            fillStyle = strobeToggle ? '#ef4444' : '#3b82f6';
-          }
-
-          // Multi-pass neon tube radiance & bloom
+          const fillStyle = getFillStyle(time);
           const glowColor = typeof fillStyle === 'string' ? fillStyle : '#ec4899';
-          const blurLevels = [
-            config.glowIntensity * 5,
-            config.glowIntensity * 3,
-            config.glowIntensity * 1.5,
-          ];
+          const layer = getGlowLayer('neon', glowColor);
+          ctx.drawImage(layer.canvas, textX - layer.pad, textY - layer.cssH / 2, layer.cssW, layer.cssH);
 
-          blurLevels.forEach((blur) => {
-            ctx.shadowColor = glowColor;
-            ctx.shadowBlur = blur;
-            ctx.fillStyle = fillStyle;
-            ctx.fillText(config.text, textX, textY);
-          });
-
-          // Core tube text follows user's chosen theme color (Hot Pink, Amber Gold, Cyan, Rainbow, etc.)
-          ctx.shadowBlur = Math.max(2, config.glowIntensity * 0.8);
-          ctx.shadowColor = glowColor;
           ctx.fillStyle = fillStyle;
-          ctx.fillText(config.text, textX, textY);
+          ctx.fillText(text, textX, textY);
         } else {
           // ========================================================
           // MODE 4: CLEAN (ULTRA CONTRAST)
           // Razor-sharp modern vector typography, crisp edges, ultra-high readability
           // ========================================================
-          let fillStyle: string | CanvasGradient = config.textColor;
-
-          if (config.colorPreset === 'rainbow') {
-            const grad = ctx.createLinearGradient(0, 0, w, 0);
-            for (let i = 0; i <= 6; i++) {
-              const stop = i / 6;
-              const hue = (stop * 360 + rainbowOffsetRef.current * 80) % 360;
-              grad.addColorStop(stop, `hsl(${hue}, 100%, 65%)`);
-            }
-            fillStyle = grad;
-          } else if (config.colorPreset === 'police-strobe') {
-            const strobeToggle = Math.floor(time * 0.006) % 2 === 0;
-            fillStyle = strobeToggle ? '#ef4444' : '#3b82f6';
-          }
-
-          ctx.save();
-          // High-contrast clean outline & drop-shadow for pristine outdoor visibility
-          ctx.shadowColor = 'rgba(0, 0, 0, 0.95)';
-          ctx.shadowBlur = config.glowIntensity > 0 ? config.glowIntensity * 1.2 : 0;
-          ctx.shadowOffsetX = 3;
-          ctx.shadowOffsetY = 3;
+          // 陰影用預繪圖，字身每格畫兩次（與原本一樣，邊緣更紮實）
+          const fillStyle = getFillStyle(time);
+          const layer = getGlowLayer('clean', 'shadow');
+          ctx.drawImage(layer.canvas, textX - layer.pad, textY - layer.cssH / 2, layer.cssW, layer.cssH);
 
           ctx.fillStyle = fillStyle;
-          ctx.fillText(config.text, textX, textY);
-
-          // Second crisp pass to guarantee razor-sharp contrast
-          ctx.shadowBlur = 0;
-          ctx.shadowOffsetX = 0;
-          ctx.shadowOffsetY = 0;
-          ctx.fillStyle = fillStyle;
-          ctx.fillText(config.text, textX, textY);
-          ctx.restore();
+          ctx.fillText(text, textX, textY);
+          ctx.fillText(text, textX, textY);
         }
       }
 
-      // Draw optional decorative border
-      if (config.hasBorder) {
-        ctx.save();
-        ctx.shadowBlur = 12;
-        ctx.shadowColor = config.borderColor || '#38bdf8';
-        ctx.strokeStyle = config.borderColor || '#38bdf8';
-        ctx.lineWidth = 4;
-        ctx.strokeRect(6, 6, w - 12, h - 12);
-        ctx.restore();
+      // Draw optional decorative border（預繪）
+      if (borderLayer) {
+        ctx.drawImage(borderLayer, 0, 0, w, h);
       }
 
       ctx.restore();

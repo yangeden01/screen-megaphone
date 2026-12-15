@@ -210,7 +210,8 @@ export const FullscreenDisplay: React.FC<FullscreenDisplayProps> = ({
       onMouseMove={resetHideTimer}
       onTouchStart={resetHideTimer}
       className="fixed inset-0 w-screen h-screen z-50 bg-black flex items-center justify-center overflow-hidden cursor-pointer select-none m-0 p-0"
-      style={{ filter: `brightness(${brightness}%)` }}
+      // 亮度 100% 時不套濾鏡：全螢幕套 filter 會讓每一格多一次整個畫面的合成
+      style={brightness < 100 ? { filter: `brightness(${brightness}%)` } : undefined}
     >
       {/* Marquee Display Canvas Container */}
       {/* 強制橫向：把畫布排成「螢幕高 × 螢幕寬」的橫向尺寸再轉 90 度，

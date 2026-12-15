@@ -39,6 +39,7 @@ Play 正式版：**14 (1.0.8)**，2026-11-23 經內部測試軌實機驗證後�
 - 繁中的書法（Ma Shan Zheng）、可愛（ZCOOL KuaiLe）是簡體字型，部分繁體字（例如「應」）沒有字形，會退回粗黑體。
 - **字級**：滑桿值（36–130，沿用舊儲存值）換算成「文字高度佔畫面短邊的比例」50%–90%（`fontSizeToHeightRatio`），預覽與全螢幕同比例；置中、閃爍、來回模式若太寬會縮小到 92% 畫面寬。強制橫向是把畫布排成「視窗高 × 視窗寬」再轉 90 度。
 - **設定畫面淨空區**：App 一律沉浸式滿版，設定畫面要自己避開前鏡頭與手勢列。`LauncherActivity` 依系統 insets（Android 11+ 取狀態列／導覽列〔即使隱藏〕與挖孔的最大值；9–10 取挖孔安全範圍與手勢區）寫入 CSS 變數 `--sm-safe-top/bottom/left/right`，`App.tsx` 的頂部列、底部按鈕列與外框用它留白；網頁版預設為 `env(safe-area-inset-*)`。全螢幕展示畫面不套用，維持滿版。起因：Samsung S25 前鏡頭遮住語言切換（2026-12-07）。
+- **跑馬燈繪圖效能（SMG-14，2026-12-15）**：`MarqueeCanvas.tsx` 的發光、模糊、陰影（霓虹 4 層光暈、3D 描邊的立體陰影、純淨平滑的陰影、外框）只在設定或尺寸改變時預繪成圖（光暈用 0.5 倍解析度，單邊上限 8192），每一格只貼圖＋畫清晰的字身；LED 點陣的亮點分布預先算好 4 種次格位移，每格不再 `getImageData`。字寬、字型每次設定只算一次。全螢幕亮度 100% 時不套 CSS filter。**不要再在每一格的繪圖迴圈裡用 `shadowBlur`、`measureText`、`getImageData`**。S25 實測全螢幕每秒格數：霓虹 20～24 → 約 109、點陣 29 → 約 50、純淨 58 → 約 108、3D 描邊約 57。
 - **全螢幕點畫面**：只叫出控制列，不暫停跑馬燈（暫停只用控制列的按鈕；設定頁的預覽仍可點擊暫停）。控制列隱藏時透明按鈕仍在原位，第一下點擊只叫出控制列、不觸發按鈕（2026-12-07 使用者要求）。
 - **螢幕常亮**：Android WebView 不支援網頁 Wake Lock API，所以 `LauncherActivity` 提供 JS 介面 `ScreenMegaphoneAndroid.setKeepScreenOn(bool)`，`src/hooks/useWakeLock.ts` 在 App 內優先使用它；只在全螢幕時開啟。App 切到背景時會暫停 WebView。
 - `vite.config.ts` 用 `@vitejs/plugin-legacy`（Chrome ≥ 60、Android ≥ 7），舊版 WebView 黑屏問題靠它處理，不要移除（它需要 `terser`）。
