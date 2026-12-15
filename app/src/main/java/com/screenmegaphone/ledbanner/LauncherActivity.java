@@ -22,12 +22,18 @@ import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.FrameLayout;
+import android.window.OnBackInvokedCallback;
+import android.window.OnBackInvokedDispatcher;
 import androidx.webkit.WebViewAssetLoader;
 
 public class LauncherActivity extends Activity {
     private static final String TAG = "ScreenMegaphone";
     private WebView webView;
     private AdsController ads;
+
+    // 網頁正在全螢幕展示時，返回鍵只離開全螢幕、回到設定頁（SMG-01），不關掉 App
+    private boolean webFullscreen = false;
+    private OnBackInvokedCallback exitFullscreenBackCallback;
 
     // 設定畫面的淨空區（CSS px = dp），由系統 insets 計算後寫入網頁的 --sm-safe-* 變數
     private int safeTopDp, safeBottomDp, safeLeftDp, safeRightDp;
@@ -218,7 +224,10 @@ public class LauncherActivity extends Activity {
 
         @JavascriptInterface
         public void setFullscreenActive(final boolean active) {
-            runOnUiThread(() -> ads.setFullscreenActive(active));
+            runOnUiThread(() -> {
+                setWebFullscreen(active);
+                ads.setFullscreenActive(active);
+            });
         }
 
         @JavascriptInterface
@@ -302,8 +311,37 @@ public class LauncherActivity extends Activity {
         }
     }
 
+    /**
+     * 記下網頁是否在全螢幕。Android 13 以上用 OnBackInvokedCallback 攔返回鍵：
+     * targetSdk 36 起預設啟用預測返回，Android 16 以上不再呼叫 onBackPressed。
+     */
+    private void setWebFullscreen(boolean active) {
+        webFullscreen = active;
+        if (Build.VERSION.SDK_INT < 33) return;
+        OnBackInvokedDispatcher dispatcher = getOnBackInvokedDispatcher();
+        if (active && exitFullscreenBackCallback == null) {
+            exitFullscreenBackCallback = this::requestExitFullscreen;
+            dispatcher.registerOnBackInvokedCallback(
+                    OnBackInvokedDispatcher.PRIORITY_DEFAULT, exitFullscreenBackCallback);
+        } else if (!active && exitFullscreenBackCallback != null) {
+            dispatcher.unregisterOnBackInvokedCallback(exitFullscreenBackCallback);
+            exitFullscreenBackCallback = null;
+        }
+    }
+
+    /** 通知網頁離開全螢幕；網頁照「離開全螢幕」流程處理（插頁廣告規則相同） */
+    private void requestExitFullscreen() {
+        if (webView != null) {
+            webView.evaluateJavascript("window.dispatchEvent(new Event('sm-back'));", null);
+        }
+    }
+
     @Override
     public void onBackPressed() {
+        if (webFullscreen) {
+            requestExitFullscreen();
+            return;
+        }
         if (webView != null && webView.canGoBack()) {
             webView.goBack();
         } else {

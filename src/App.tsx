@@ -109,6 +109,15 @@ export default function App() {
     }
   }, [isFullscreen]);
 
+  // Android 返回鍵：全螢幕時由原生層送 sm-back，只離開全螢幕、回到設定頁（SMG-01）
+  useEffect(() => {
+    const handleBack = () => {
+      if (isFullscreen) handleCloseFullscreen();
+    };
+    window.addEventListener('sm-back', handleBack);
+    return () => window.removeEventListener('sm-back', handleBack);
+  }, [isFullscreen, handleCloseFullscreen]);
+
   // Automatically switch to full-screen display ONLY when user physically rotates phone to horizontal
   useEffect(() => {
     const handleOrientation = () => {
