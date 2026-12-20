@@ -7,7 +7,8 @@ import { TemplatePicker } from './components/TemplatePicker';
 import { SavedBanners } from './components/SavedBanners';
 import { PWAInstallButton } from './components/PWAInstallButton';
 import { AdBannerSlot } from './components/AdBannerSlot';
-import { getAndroidBridge } from './utils/androidBridge';
+import { getAndroidBridge, SHOW_TEXT_EVENT } from './utils/androidBridge';
+import { guestBanner, GuestBanner } from './utils/guestText';
 import { 
   Maximize2, 
   Sparkles, 
@@ -43,6 +44,17 @@ const INITIAL_CONFIG: BannerConfig = {
   dotGap: 2,
 };
 
+const takeGuestText = (): string => {
+  try {
+    return getAndroidBridge()?.consumeShowText?.() ?? '';
+  } catch {
+    return '';
+  }
+};
+
+// 只取一次：第一個畫面就要是全螢幕，不能先閃出設定頁
+const textAtStart = takeGuestText();
+
 export default function App() {
   const [config, setConfig] = useState<BannerConfig>(() => {
     try {
@@ -53,7 +65,20 @@ export default function App() {
     }
   });
 
+  // 從「日月記得」帶進來的文字：全螢幕與設定頁都顯示它，但不存檔；
+  // 使用者在設定頁動手改了（改字、換色、選範本…）才併入自己的設定
+  const [guest, setGuest] = useState<GuestBanner | null>(() => guestBanner(textAtStart, config));
+  const ownConfigRef = React.useRef(config);
+  ownConfigRef.current = config;
+
+  const shown: BannerConfig = guest ? { ...config, ...guest } : config;
+  const commitConfig = (next: BannerConfig) => {
+    setConfig(next);
+    setGuest(null);
+  };
+
   const [isFullscreen, setIsFullscreen] = useState(() => {
+    if (guest) return true;
     try {
       const params = new URLSearchParams(window.location.search);
       return params.get('play') === 'true' || params.get('fullscreen') === 'true';
@@ -99,6 +124,17 @@ export default function App() {
     userManuallyExitedFullscreenRef.current = true;
     setIsFullscreen(false);
   }, []);
+
+  useEffect(() => {
+    const handleShowText = () => {
+      const next = guestBanner(takeGuestText(), ownConfigRef.current);
+      if (!next) return;
+      setGuest(next);
+      handleOpenFullscreen();
+    };
+    window.addEventListener(SHOW_TEXT_EVENT, handleShowText);
+    return () => window.removeEventListener(SHOW_TEXT_EVENT, handleShowText);
+  }, [handleOpenFullscreen]);
 
   // 通知 Android 原生層進出全螢幕：插頁廣告的 20 秒計時與冷卻都在原生層判斷（CLAUDE.md 廣告規則）
   useEffect(() => {
@@ -220,20 +256,20 @@ export default function App() {
   }, [isFullscreen, handleCloseFullscreen]);
 
   const handleUpdateConfig = (partial: Partial<BannerConfig>) => {
-    setConfig((prev) => ({ ...prev, ...partial }));
+    commitConfig({ ...shown, ...partial });
   };
 
   const handleSelectTemplate = (template: PresetTemplate) => {
-    setConfig((prev) => ({
-      ...prev,
+    commitConfig({
+      ...shown,
       text: template.text,
       ...template.config,
-    }));
+    });
   };
 
   const handleSaveCurrent = () => {
     const newItem: BannerConfig = {
-      ...config,
+      ...shown,
       id: `saved-${Date.now()}`,
     };
     setSavedList((prev) => [newItem, ...prev]);
@@ -244,7 +280,7 @@ export default function App() {
   };
 
   const isCurrentSaved = savedList.some(
-    (item) => item.text.trim() === config.text.trim() && item.colorPreset === config.colorPreset
+    (item) => item.text.trim() === shown.text.trim() && item.colorPreset === shown.colorPreset
   );
 
   const handleShareLink = () => {
@@ -351,7 +387,7 @@ export default function App() {
                 <span>{copiedShare ? t.copied : t.shareBanner}</span>
               </button>
               <button
-                onClick={() => setConfig(INITIAL_CONFIG)}
+                onClick={() => commitConfig(INITIAL_CONFIG)}
                 className="hover:text-zinc-200 flex items-center gap-1 transition"
                 title={t.reset}
               >
@@ -368,7 +404,7 @@ export default function App() {
 
             {/* Canvas viewport container */}
             <div className="relative h-44 sm:h-56 md:h-72 w-full rounded-xl md:rounded-2xl overflow-hidden bg-black border border-zinc-800/90 shadow-inner">
-              <MarqueeCanvas config={config} lang={currentLang} suspended={isFullscreen} />
+              <MarqueeCanvas config={shown} lang={currentLang} suspended={isFullscreen} />
 
               {/* Fast Fullscreen Button Hover Badge */}
               <button
@@ -422,7 +458,7 @@ export default function App() {
         {/* Tab Content Panels */}
         <div className="bg-zinc-925/70 rounded-2xl border border-zinc-800/80 p-4 md:p-6 shadow-xl">
           {activeTab === 'editor' && (
-            <EditorControls config={config} onChange={handleUpdateConfig} lang={currentLang} />
+            <EditorControls config={shown} onChange={handleUpdateConfig} lang={currentLang} />
           )}
 
           {activeTab === 'templates' && (
@@ -439,7 +475,7 @@ export default function App() {
             <SavedBanners
               savedList={savedList}
               onSelect={(item) => {
-                setConfig(item);
+                commitConfig(item);
                 setActiveTab('editor');
               }}
               onDelete={handleDeleteSaved}
@@ -469,9 +505,9 @@ export default function App() {
       {/* Fullscreen Overlay Mode */}
       {isFullscreen && (
         <FullscreenDisplay
-          config={config}
+          config={shown}
           onClose={handleCloseFullscreen}
-          onUpdateConfig={handleUpdateConfig}
+          onUpdateConfig={guest ? (partial) => setGuest((prev) => (prev ? { ...prev, ...partial } : prev)) : handleUpdateConfig}
           lang={currentLang}
         />
       )}

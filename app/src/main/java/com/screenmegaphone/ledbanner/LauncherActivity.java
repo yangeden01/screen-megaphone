@@ -2,12 +2,15 @@ package com.screenmegaphone.ledbanner;
 
 import android.annotation.SuppressLint;
 import android.app.Activity;
+import android.content.Intent;
+import android.content.pm.ActivityInfo;
 import android.content.res.Configuration;
 import android.graphics.Color;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.util.Log;
+import android.view.OrientationEventListener;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.WindowInsets;
@@ -33,6 +36,20 @@ public class LauncherActivity extends Activity {
 
     // 網頁正在全螢幕展示時，返回鍵只離開全螢幕、回到設定頁（SMG-01），不關掉 App
     private boolean webFullscreen = false;
+
+    // 「日月記得」選字後的「LED 展示」：帶文字進來，直接橫向全螢幕。沒有這個 action 就維持原本流程。
+    static final String ACTION_SHOW_TEXT = "com.screenmegaphone.ledbanner.action.SHOW_TEXT";
+    private static final int SHOW_TEXT_MAX = 500;
+    private volatile String pendingShowText = "";
+    private boolean showingText = false;
+    private View showTextCover;
+    private OrientationEventListener uprightListener;
+    private final Runnable removeShowTextCover = () -> {
+        if (showTextCover != null && showTextCover.getParent() != null) {
+            ((ViewGroup) showTextCover.getParent()).removeView(showTextCover);
+        }
+        showTextCover = null;
+    };
     private OnBackInvokedCallback exitFullscreenBackCallback;
 
     // 設定畫面的淨空區（CSS px = dp），由系統 insets 計算後寫入網頁的 --sm-safe-* 變數
@@ -154,10 +171,87 @@ public class LauncherActivity extends Activity {
         });
 
         // Load virtual https URL served directly from APK assets folder
+        // 重建或從最近使用清單回來時，舊的 intent 還在，不可以再展示一次
+        boolean fresh = savedInstanceState == null
+            && (getIntent().getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) == 0;
+        boolean withText = fresh && takeShowText(getIntent());
+        if (!withText && fresh) withText = showText(WaitingText.take(this));
+
         webView.loadUrl("https://appassets.androidplatform.net/assets/web/index.html");
 
         setContentView(root);
+        if (withText) coverForShowText();
         ads.start();
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        if (takeShowText(intent)) {
+            coverForShowText();
+            if (webView != null) webView.evaluateJavascript("window.dispatchEvent(new Event('sm-show-text'));", null);
+        }
+    }
+
+    /** 記下帶進來的文字並轉成橫向；不是 SHOW_TEXT 或沒有內容時回傳 false。 */
+    private boolean takeShowText(Intent intent) {
+        if (intent == null || !ACTION_SHOW_TEXT.equals(intent.getAction())) return false;
+        return showText(intent.getStringExtra(Intent.EXTRA_TEXT));
+    }
+
+    private boolean showText(String text) {
+        if (text == null || text.trim().isEmpty()) return false;
+        pendingShowText = text.length() > SHOW_TEXT_MAX ? text.substring(0, SHOW_TEXT_MAX) : text;
+        showingText = true;
+        ads.skipNextInterstitial();
+        stopUprightListener();
+        setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE);
+        return true;
+    }
+
+    /**
+     * 離開這一次展示：先回直式，手機拿正後恢復原本「依手機方向旋轉」。
+     * 直接恢復的話，手機平放時會停在橫向；仍打橫時網頁又會自動進全螢幕。平板常橫放，直接恢復。
+     */
+    private void portraitUntilUpright() {
+        stopUprightListener();
+        if (getResources().getConfiguration().smallestScreenWidthDp >= 600) {
+            setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_SENSOR);
+            return;
+        }
+        setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_PORTRAIT);
+        uprightListener = new OrientationEventListener(this) {
+            @Override
+            public void onOrientationChanged(int degrees) {
+                if (degrees == ORIENTATION_UNKNOWN || (degrees > 30 && degrees < 330)) return;
+                stopUprightListener();
+                setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_SENSOR);
+            }
+        };
+        if (uprightListener.canDetectOrientation()) {
+            uprightListener.enable();
+        } else {
+            stopUprightListener();
+            setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_SENSOR);
+        }
+    }
+
+    private void stopUprightListener() {
+        if (uprightListener != null) uprightListener.disable();
+        uprightListener = null;
+    }
+
+    /** 全螢幕就緒前用黑畫面蓋住，不露出設定頁與旋轉過程；網頁沒有回應時最多蓋 8 秒。 */
+    private void coverForShowText() {
+        if (showTextCover == null) {
+            showTextCover = new View(this);
+            showTextCover.setBackgroundColor(Color.BLACK);
+            showTextCover.setClickable(true);
+            addContentView(showTextCover, new ViewGroup.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        }
+        showTextCover.removeCallbacks(removeShowTextCover);
+        showTextCover.postDelayed(removeShowTextCover, 8000);
     }
 
     /**
@@ -226,8 +320,24 @@ public class LauncherActivity extends Activity {
         public void setFullscreenActive(final boolean active) {
             runOnUiThread(() -> {
                 setWebFullscreen(active);
+                if (!active && showingText && pendingShowText.isEmpty()) {
+                    showingText = false;
+                    portraitUntilUpright();
+                }
                 ads.setFullscreenActive(active);
             });
+        }
+
+        @JavascriptInterface
+        public String consumeShowText() {
+            String text = pendingShowText;
+            pendingShowText = "";
+            if (!text.isEmpty()) runOnUiThread(() -> {
+                if (showTextCover == null) return;
+                showTextCover.removeCallbacks(removeShowTextCover);
+                showTextCover.postDelayed(removeShowTextCover, 900);
+            });
+            return text;
         }
 
         @JavascriptInterface
@@ -351,6 +461,7 @@ public class LauncherActivity extends Activity {
 
     @Override
     protected void onDestroy() {
+        stopUprightListener();
         if (ads != null) ads.onDestroy();
         if (webView != null) {
             webView.destroy();

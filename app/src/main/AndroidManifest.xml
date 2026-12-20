@@ -12,6 +12,11 @@
          移除以免 Play Console 要求前景服務聲明。 -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" tools:node="remove" />
 
+    <!-- 第一次打開時向「日月記得」取回等待展示的文字（WaitingText.java） -->
+    <queries>
+        <package android:name="com.edenyang.solumemo" />
+    </queries>
+
     <application
         android:allowBackup="true"
         android:icon="@mipmap/ic_launcher"
@@ -47,6 +52,11 @@
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <!-- 「日月記得」選取文字後的「LED 展示」。用自訂 action，不會出現在系統分享清單 -->
+            <intent-filter>
+                <action android:name="com.screenmegaphone.ledbanner.action.SHOW_TEXT" />
+                <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
         </activity>
 

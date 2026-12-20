@@ -15,6 +15,8 @@ export interface AndroidBridge {
   isPrivacyOptionsRequired?(): boolean;
   /** 開啟 Google 同意聲明的隱私設定表單 */
   showPrivacyOptions?(): void;
+  /** 取出（並清除）從「日月記得」帶進來的文字；沒有時回傳空字串 */
+  consumeShowText?(): string;
 }
 
 export function getAndroidBridge(): AndroidBridge | null {
@@ -23,5 +25,6 @@ export function getAndroidBridge(): AndroidBridge | null {
 }
 
 /** 原生層送給網頁的事件名稱（LauncherActivity 以 evaluateJavascript 觸發） */
+export const SHOW_TEXT_EVENT = 'sm-show-text'; // App 已開著時又帶了文字進來
 export const BANNER_EVENT = 'sm-banner'; // detail: { height: number }（0＝沒有廣告，版位收起）
 export const PRIVACY_EVENT = 'sm-privacy'; // detail: { required: boolean }

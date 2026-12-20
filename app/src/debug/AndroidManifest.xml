@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- 日月記得的測試版 -->
+    <queries>
+        <package android:name="com.edenyang.solumemo.debug" />
+    </queries>
+</manifest>
