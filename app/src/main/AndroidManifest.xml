@@ -48,6 +48,11 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+            <!-- 「日月記得」選取文字後的「LED 展示」。用自訂 action，不會出現在系統分享清單 -->
+            <intent-filter>
+                <action android:name="com.screenmegaphone.ledbanner.action.SHOW_TEXT" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
         </activity>
 
     </application>

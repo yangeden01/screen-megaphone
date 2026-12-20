@@ -97,6 +97,7 @@ final class AdsController {
         if (this.pendingBannerWidthDp > 0 && !this.fullscreenActive) loadBanner(this.pendingBannerWidthDp);
     };
     private boolean fullscreenActive = false;
+    private boolean skipNextInterstitial = false;
     private long fullscreenAccumMs = 0;
     private long fullscreenSegmentStart = -1;
     private long lastConfigChangeAt = 0;
@@ -228,6 +229,12 @@ final class AdsController {
         }
     }
 
+    /** 從「日月記得」帶文字進來的這一次，離開全螢幕時不放插頁；之後照原本規則。 */
+    void skipNextInterstitial() {
+        skipNextInterstitial = true;
+        cancelPendingShow();
+    }
+
     void setFullscreenActive(boolean active) {
         if (active == fullscreenActive) return;
         if (active) {
@@ -242,7 +249,9 @@ final class AdsController {
         } else {
             accumulateFullscreenTime();
             fullscreenActive = false;
-            if (fullscreenAccumMs >= MIN_FULLSCREEN_MS && cooldownPassed()) {
+            boolean skip = skipNextInterstitial;
+            skipNextInterstitial = false;
+            if (!skip && fullscreenAccumMs >= MIN_FULLSCREEN_MS && cooldownPassed()) {
                 scheduleInterstitial(0);
             } else {
                 schedulePreload();
