@@ -175,6 +175,7 @@ public class LauncherActivity extends Activity {
         boolean fresh = savedInstanceState == null
             && (getIntent().getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) == 0;
         boolean withText = fresh && takeShowText(getIntent());
+        if (!withText && fresh) withText = showText(WaitingText.take(this));
 
         webView.loadUrl("https://appassets.androidplatform.net/assets/web/index.html");
 
@@ -195,7 +196,10 @@ public class LauncherActivity extends Activity {
     /** 記下帶進來的文字並轉成橫向；不是 SHOW_TEXT 或沒有內容時回傳 false。 */
     private boolean takeShowText(Intent intent) {
         if (intent == null || !ACTION_SHOW_TEXT.equals(intent.getAction())) return false;
-        String text = intent.getStringExtra(Intent.EXTRA_TEXT);
+        return showText(intent.getStringExtra(Intent.EXTRA_TEXT));
+    }
+
+    private boolean showText(String text) {
         if (text == null || text.trim().isEmpty()) return false;
         pendingShowText = text.length() > SHOW_TEXT_MAX ? text.substring(0, SHOW_TEXT_MAX) : text;
         showingText = true;

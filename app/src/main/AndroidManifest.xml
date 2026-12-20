@@ -12,6 +12,11 @@
          移除以免 Play Console 要求前景服務聲明。 -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" tools:node="remove" />
 
+    <!-- 第一次打開時向「日月記得」取回等待展示的文字（WaitingText.java） -->
+    <queries>
+        <package android:name="com.edenyang.solumemo" />
+    </queries>
+
     <application
         android:allowBackup="true"
         android:icon="@mipmap/ic_launcher"
