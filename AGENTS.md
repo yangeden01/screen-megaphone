@@ -139,3 +139,14 @@ CI：`.github/workflows/build-android-aab.yml`，`main` push 或手動 dispatch 
 6. 實機驗證：開啟不黑屏、橫向全螢幕、跑馬燈、五種語言、舊版升級。
 7. 升級到正式版，分階段發布。
 8. 使用者可見或資料相關變更要同步更新 `privacy.html`、`privacy-policy.html`（根目錄與 `public/` 各一份）、資料安全表單與 `store-assets/play-listing.md`。
+
+## AI 協作規則
+
+- 同一時間只允許一個 AI 修改本專案；Codex 和 Claude Code 不可同時改同一個 App。
+- 開工前先確認目前分支與 `git status`。若有其他人的未提交修改，停止並回報，不要覆蓋。
+- Codex 使用自己的 `codex/...` 分支，不直接修改 `main`。
+- Codex 完成後回報修改內容、測試結果與分支名稱，等待 Claude 檢查。
+- 未經 Eden 明確同意，不合併、不推送、不發版、不送審。
+- Claude 照 SOP-002 可以直接提交和推送；合併 Codex 的分支、發版、送審仍要 Eden 同意。
+- Claude 檢查 Codex 分支後，才決定是否合併。
+- 一個任務完成並確認交接前，不要讓另一個 AI 接手修改同一個 App。
