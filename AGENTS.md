@@ -143,10 +143,21 @@ CI：`.github/workflows/build-android-aab.yml`，`main` push 或手動 dispatch 
 ## AI 協作規則
 
 - 同一時間只允許一個 AI 修改本專案；Codex 和 Claude Code 不可同時改同一個 App。
-- 開工前先確認目前分支與 `git status`。若有其他人的未提交修改，停止並回報，不要覆蓋。
+- 開工前（Codex、Claude，電腦、雲端、手機都一樣）先 `git fetch`，再看目前分支與 `git status`。本機比 GitHub 舊就先更新（`git pull --ff-only`）；有其他人的未提交修改，停止並回報，不要覆蓋。
+- 開工前一定要查「施工中」（見下一節）。
 - Codex 使用自己的 `codex/...` 分支，不直接修改 `main`。
-- Codex 完成後回報修改內容、測試結果與分支名稱，等待 Claude 檢查。
-- 未經 Eden 明確同意，不合併、不推送、不發版、不送審。
+- Codex 可以推送自己的 `codex/...` 分支，不用每次問（Eden 2026-12-28）。除此之外，未經 Eden 明確同意，不合併、不推送、不發版、不送審。
 - Claude 照 SOP-002 可以直接提交和推送；合併 Codex 的分支、發版、送審仍要 Eden 同意。
-- Claude 檢查 Codex 分支後，才決定是否合併。
+- Codex 不改 App 版本號（versionCode、versionName 等），發版時由 Claude 統一升。
+- Codex 完成後回報修改內容、測試結果與分支名稱，等待 Claude 檢查。Claude 檢查後，才決定是否合併。
 - 一個任務完成並確認交接前，不要讓另一個 AI 接手修改同一個 App。
+
+### 施工中（GitHub 上的 `codex/...` 分支就是牌子）
+
+1. **每個 AI 動手修改前先查：** `git ls-remote --heads origin "refs/heads/codex/*"`。有列出分支，就是 Codex 有還沒合併的修改：先不要改，主動告訴 Eden「Codex 有一個還沒合併的修改（分支名稱），要我先檢查嗎？」。只有接著做同一件事的 Codex，或 Eden 請來檢查它的 Claude，可以繼續。查詢失敗就說查不到，不要當成沒有。
+2. **Codex 開工時掛牌：** 從最新的 `main` 開 `codex/<主題>`，先做一個空提交再推送：`git commit --allow-empty -m "[skip ci] codex: 開始 <主題>"`、`git push -u origin codex/<主題>`。推送失敗就停下來告訴 Eden，不要先改。
+3. **Codex 做到一段落就推送**，每個提交訊息都用 `[skip ci]` 開頭，避免自動建置。
+4. **Claude 合併前** 先 `git fetch`，比對兩邊有沒有改到同一個地方，再請 Eden 同意。用 `git merge --no-ff`，合併訊息照平常寫，不加 `[skip ci]`。
+5. **摘牌：** 合併並推送後，或 Eden 決定放棄後，刪掉 GitHub 上那個 `codex/...` 分支。還沒合併的分支，沒有 Eden 同意不可以刪。
+
+這個專案在 GitHub 上是公開的：`codex/...` 分支、提交訊息和檔案別人都看得到，不可寫入私人資料。
