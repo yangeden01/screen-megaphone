@@ -15,6 +15,10 @@
     <!-- 第一次打開時向「日月記得」取回等待展示的文字（WaitingText.java） -->
     <queries>
         <package android:name="com.edenyang.solumemo" />
+        <!-- 頁面最下面的「相關 App 連結」：沒列在這裡，裝了也查不到 -->
+        <package android:name="com.bilingo.radio" />
+        <package android:name="com.edenyang.videojot" />
+        <package android:name="com.edenyang.engtools" />
     </queries>
 
     <application

@@ -17,6 +17,8 @@ export interface AndroidBridge {
   showPrivacyOptions?(): void;
   /** 取出（並清除）從「日月記得」帶進來的文字；沒有時回傳空字串 */
   consumeShowText?(): string;
+  /** 打開另一個自家 App，沒裝就開 Google Play 商店頁 */
+  openOwnApp?(id: string): void;
 }
 
 export function getAndroidBridge(): AndroidBridge | null {
