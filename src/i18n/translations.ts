@@ -96,6 +96,13 @@ export interface Translations {
   gotIt: string;
   // 廣告（歐盟等地區需要的同意聲明設定入口）
   adPrivacySettings: string;
+  // 相關 App 連結
+  ownApps: string;
+  ownBilingoDesc: string;
+  ownVideoJot: string;
+  ownVideoJotDesc: string;
+  ownEngineer: string;
+  ownEngineerDesc: string;
   // Interstitial Ad
   // Bottom Card
 }
@@ -183,6 +190,12 @@ export const translations: Record<SupportedLanguage, Translations> = {
     iosStep2: '2. 向下滾動並選擇 「加入主畫面」 (Add to Home Screen)。',
     gotIt: '我知道了',
     adPrivacySettings: '廣告隱私設定',
+    ownApps: '相關 App 連結',
+    ownBilingoDesc: '看 YouTube 影片，同時顯示雙語字幕',
+    ownVideoJot: '影片隨手記',
+    ownVideoJotDesc: '邊看影片邊做筆記，點一下回到那一秒',
+    ownEngineer: '口袋工程師',
+    ownEngineerDesc: '用螢幕量小東西，還有單位換算、計算機',
   },
   'en': {
     appName: 'Screen Megaphone',
@@ -266,6 +279,12 @@ export const translations: Record<SupportedLanguage, Translations> = {
     iosStep2: '2. Scroll down and tap "Add to Home Screen".',
     gotIt: 'Got It',
     adPrivacySettings: 'Ad privacy settings',
+    ownApps: 'Related apps',
+    ownBilingoDesc: 'YouTube videos with subtitles in two languages',
+    ownVideoJot: 'Video Jot',
+    ownVideoJotDesc: 'Notes while you watch YouTube; a tap goes back to that second',
+    ownEngineer: 'Pocket Engineer',
+    ownEngineerDesc: 'Screen ruler for small things, unit converter, calculator',
   },
   'ja': {
     appName: '画面メガホン',
@@ -349,6 +368,12 @@ export const translations: Record<SupportedLanguage, Translations> = {
     iosStep2: '2. 下にスクロールして「ホーム画面に追加」を選択します。',
     gotIt: '了解しました',
     adPrivacySettings: '広告のプライバシー設定',
+    ownApps: '関連アプリ',
+    ownBilingoDesc: 'YouTube 動画を2か国語の字幕で表示',
+    ownVideoJot: 'Video Jot',
+    ownVideoJotDesc: '動画を見ながらメモ。タップでその場面に戻る',
+    ownEngineer: 'Pocket Engineer',
+    ownEngineerDesc: '画面の定規、単位換算、電卓',
   },
   'ko': {
     appName: '화면 메가폰',
@@ -432,6 +457,12 @@ export const translations: Record<SupportedLanguage, Translations> = {
     iosStep2: '2. 아래로 스크롤하여 [홈 화면에 추가]를 선택하세요.',
     gotIt: '확인했습니다',
     adPrivacySettings: '광고 개인정보 설정',
+    ownApps: '관련 앱',
+    ownBilingoDesc: 'YouTube 영상을 두 언어 자막으로 보기',
+    ownVideoJot: 'Video Jot',
+    ownVideoJotDesc: '영상을 보면서 메모하고, 탭하면 그 장면으로 이동',
+    ownEngineer: 'Pocket Engineer',
+    ownEngineerDesc: '화면 자, 단위 변환, 계산기',
   },
   'zh-CN': {
     appName: '屏幕大声公',
@@ -515,6 +546,12 @@ export const translations: Record<SupportedLanguage, Translations> = {
     iosStep2: '2. 向下滚动并选择「添加到主屏幕」 (Add to Home Screen)。',
     gotIt: '我知道了',
     adPrivacySettings: '广告隐私设置',
+    ownApps: '相关 App 链接',
+    ownBilingoDesc: '看 YouTube 视频，同时显示双语字幕',
+    ownVideoJot: '影片随手记',
+    ownVideoJotDesc: '边看视频边做笔记，点一下回到那一秒',
+    ownEngineer: '口袋工程师',
+    ownEngineerDesc: '用屏幕量小东西，还有单位换算、计算器',
   },
 };
 

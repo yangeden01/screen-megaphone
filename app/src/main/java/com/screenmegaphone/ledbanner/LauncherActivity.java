@@ -31,6 +31,8 @@ import androidx.webkit.WebViewAssetLoader;
 
 public class LauncherActivity extends Activity {
     private static final String TAG = "ScreenMegaphone";
+    private static final java.util.List<String> OWN_APPS = java.util.Arrays.asList(
+            "com.bilingo.radio", "com.edenyang.videojot", "com.edenyang.engtools");
     private WebView webView;
     private AdsController ads;
 
@@ -359,6 +361,29 @@ public class LauncherActivity extends Activity {
         @JavascriptInterface
         public void showPrivacyOptions() {
             runOnUiThread(() -> ads.showPrivacyOptions());
+        }
+
+        /** 「相關 App 連結」：打開 App，沒裝就開商店頁。只接受清單內的套件；referrer 不含使用者資料。 */
+        @JavascriptInterface
+        public void openOwnApp(final String id) {
+            if (!OWN_APPS.contains(id)) return;
+            runOnUiThread(() -> {
+                String page = "details?id=" + id + "&referrer=utm_source%3Dmegaphone%26utm_medium%3Dsettings";
+                Intent[] ways = {
+                    getPackageManager().getLaunchIntentForPackage(id),
+                    new Intent(Intent.ACTION_VIEW, Uri.parse("market://" + page)).setPackage("com.android.vending"),
+                    new Intent(Intent.ACTION_VIEW, Uri.parse("https://play.google.com/store/apps/" + page)),
+                };
+                for (Intent way : ways) {
+                    if (way == null) continue;
+                    try {
+                        startActivity(way);
+                        return;
+                    } catch (RuntimeException e) {
+                        Log.w(TAG, "openOwnApp " + id, e);
+                    }
+                }
+            });
         }
     }
 

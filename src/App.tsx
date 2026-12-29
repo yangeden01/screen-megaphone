@@ -7,6 +7,7 @@ import { TemplatePicker } from './components/TemplatePicker';
 import { SavedBanners } from './components/SavedBanners';
 import { PWAInstallButton } from './components/PWAInstallButton';
 import { AdBannerSlot } from './components/AdBannerSlot';
+import { OwnApps } from './components/OwnApps';
 import { getAndroidBridge, SHOW_TEXT_EVENT } from './utils/androidBridge';
 import { guestBanner, GuestBanner } from './utils/guestText';
 import { 
@@ -488,6 +489,8 @@ export default function App() {
 
         {/* 橫幅廣告：放在設定面板下方的內容裡，不固定在畫面底部（只在 Android App 內出現） */}
         <AdBannerSlot suspended={isFullscreen} privacyLabel={t.adPrivacySettings} />
+
+        <OwnApps t={t} />
 
       </main>
 
