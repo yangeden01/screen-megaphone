@@ -2,7 +2,7 @@ import React from 'react';
 import { getAndroidBridge } from '../utils/androidBridge';
 import type { Translations } from '../i18n/translations';
 
-/** 頁面最下面的「相關 App 連結」，只在 Android App 內出現。上方留大間距，避免誤點橫幅廣告。 */
+/** 頁面最下面的「相關 App 連結」和「意見回饋」，只在 Android App 內出現。上方留大間距，避免誤點橫幅廣告。 */
 export const OwnApps: React.FC<{ t: Translations }> = ({ t }) => {
   const bridge = getAndroidBridge();
   if (!bridge?.openOwnApp) return null;
@@ -26,6 +26,16 @@ export const OwnApps: React.FC<{ t: Translations }> = ({ t }) => {
           <span className="block text-xs text-zinc-500">{desc}</span>
         </button>
       ))}
+      {bridge.openFeedback && (
+        <button
+          type="button"
+          onClick={() => bridge.openFeedback?.(t.feedbackSubject, t.feedbackBody, t.feedbackCopied)}
+          className="block w-full text-left px-1 py-2.5 mt-6 border-t border-zinc-800"
+        >
+          <span className="block text-sm text-zinc-200">{t.feedback}</span>
+          <span className="block text-xs text-zinc-500">{t.feedbackDesc} harrelson.yang@gmail.com</span>
+        </button>
+      )}
     </section>
   );
 };

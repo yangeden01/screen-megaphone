@@ -103,6 +103,12 @@ export interface Translations {
   ownVideoJotDesc: string;
   ownEngineer: string;
   ownEngineerDesc: string;
+  // 意見回饋：大括號裡的由 LauncherActivity 的 openFeedback 填
+  feedback: string;
+  feedbackDesc: string;
+  feedbackSubject: string;
+  feedbackBody: string;
+  feedbackCopied: string;
   // Interstitial Ad
   // Bottom Card
 }
@@ -196,6 +202,11 @@ export const translations: Record<SupportedLanguage, Translations> = {
     ownVideoJotDesc: '邊看影片邊做筆記，點一下回到那一秒',
     ownEngineer: '口袋工程師',
     ownEngineerDesc: '用螢幕量小東西，還有單位換算、計算機',
+    feedback: '意見回饋',
+    feedbackDesc: '有問題或建議，請寄信到',
+    feedbackSubject: '螢幕大聲公 {version} 意見回饋',
+    feedbackBody: '請寫下你遇到的問題或建議：\n\n\n\n---\n以下資料方便查問題，不想提供可以刪掉。\nApp 版本：{version}\n手機：{phone}\nAndroid：{android}',
+    feedbackCopied: '找不到郵件 App，已複製信箱 {email}',
   },
   'en': {
     appName: 'Screen Megaphone',
@@ -285,6 +296,11 @@ export const translations: Record<SupportedLanguage, Translations> = {
     ownVideoJotDesc: 'Notes while you watch YouTube; a tap goes back to that second',
     ownEngineer: 'Pocket Engineer',
     ownEngineerDesc: 'Screen ruler for small things, unit converter, calculator',
+    feedback: 'Feedback',
+    feedbackDesc: 'Questions or ideas? Email',
+    feedbackSubject: 'Screen Megaphone {version} feedback',
+    feedbackBody: 'Tell us about the problem or your idea:\n\n\n\n---\nThese details help us look into it. Delete them if you prefer.\nApp version: {version}\nPhone: {phone}\nAndroid: {android}',
+    feedbackCopied: 'No email app found. Address copied: {email}',
   },
   'ja': {
     appName: '画面メガホン',
@@ -374,6 +390,11 @@ export const translations: Record<SupportedLanguage, Translations> = {
     ownVideoJotDesc: '動画を見ながらメモ。タップでその場面に戻る',
     ownEngineer: 'Pocket Engineer',
     ownEngineerDesc: '画面の定規、単位換算、電卓',
+    feedback: 'ご意見・ご要望',
+    feedbackDesc: 'ご質問・ご要望はメールで：',
+    feedbackSubject: '画面メガホン {version} ご意見・ご要望',
+    feedbackBody: '問題やご要望をお書きください：\n\n\n\n---\n以下は調査に役立つ情報です。不要なら削除してください。\nアプリのバージョン：{version}\n機種：{phone}\nAndroid：{android}',
+    feedbackCopied: 'メールアプリが見つかりません。アドレスをコピーしました：{email}',
   },
   'ko': {
     appName: '화면 메가폰',
@@ -463,6 +484,11 @@ export const translations: Record<SupportedLanguage, Translations> = {
     ownVideoJotDesc: '영상을 보면서 메모하고, 탭하면 그 장면으로 이동',
     ownEngineer: 'Pocket Engineer',
     ownEngineerDesc: '화면 자, 단위 변환, 계산기',
+    feedback: '의견 보내기',
+    feedbackDesc: '문의나 제안은 이메일로:',
+    feedbackSubject: '화면 메가폰 {version} 의견',
+    feedbackBody: '문제나 제안을 적어 주세요:\n\n\n\n---\n아래 정보는 문제 확인에 도움이 됩니다. 원하지 않으면 지워도 됩니다.\n앱 버전: {version}\n휴대폰: {phone}\nAndroid: {android}',
+    feedbackCopied: '이메일 앱이 없어 주소를 복사했습니다: {email}',
   },
   'zh-CN': {
     appName: '屏幕大声公',
@@ -552,6 +578,11 @@ export const translations: Record<SupportedLanguage, Translations> = {
     ownVideoJotDesc: '边看视频边做笔记，点一下回到那一秒',
     ownEngineer: '口袋工程师',
     ownEngineerDesc: '用屏幕量小东西，还有单位换算、计算器',
+    feedback: '意见反馈',
+    feedbackDesc: '有问题或建议，请发邮件到',
+    feedbackSubject: '屏幕大声公 {version} 意见反馈',
+    feedbackBody: '请写下你遇到的问题或建议：\n\n\n\n---\n以下资料方便查问题，不想提供可以删掉。\nApp 版本：{version}\n手机：{phone}\nAndroid：{android}',
+    feedbackCopied: '找不到邮件 App，已复制邮箱 {email}',
   },
 };
 

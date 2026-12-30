@@ -19,6 +19,8 @@ export interface AndroidBridge {
   consumeShowText?(): string;
   /** 打開另一個自家 App，沒裝就開 Google Play 商店頁 */
   openOwnApp?(id: string): void;
+  /** 打開郵件 App 並填好收件人、主旨、版本與手機型號；沒有郵件 App 就複製信箱 */
+  openFeedback?(subject: string, body: string, copied: string): void;
 }
 
 export function getAndroidBridge(): AndroidBridge | null {

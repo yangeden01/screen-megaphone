@@ -2,6 +2,8 @@ package com.screenmegaphone.ledbanner;
 
 import android.annotation.SuppressLint;
 import android.app.Activity;
+import android.content.ClipData;
+import android.content.ClipboardManager;
 import android.content.Intent;
 import android.content.pm.ActivityInfo;
 import android.content.res.Configuration;
@@ -25,12 +27,14 @@ import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.FrameLayout;
+import android.widget.Toast;
 import android.window.OnBackInvokedCallback;
 import android.window.OnBackInvokedDispatcher;
 import androidx.webkit.WebViewAssetLoader;
 
 public class LauncherActivity extends Activity {
     private static final String TAG = "ScreenMegaphone";
+    private static final String FEEDBACK_EMAIL = "harrelson.yang@gmail.com";
     private static final java.util.List<String> OWN_APPS = java.util.Arrays.asList(
             "com.bilingo.radio", "com.edenyang.videojot", "com.edenyang.engtools");
     private WebView webView;
@@ -384,6 +388,29 @@ public class LauncherActivity extends Activity {
                     }
                 }
             });
+        }
+
+        /** 「意見回饋」：打開郵件 App 並填好內容，寄不寄由使用者決定；沒有郵件 App 就複製信箱。 */
+        @JavascriptInterface
+        public void openFeedback(final String subject, final String body, final String copied) {
+            String mail = "mailto:" + FEEDBACK_EMAIL + "?subject=" + Uri.encode(fillFeedback(subject))
+                + "&body=" + Uri.encode(fillFeedback(body));
+            runOnUiThread(() -> {
+                try {
+                    startActivity(new Intent(Intent.ACTION_SENDTO, Uri.parse(mail)));
+                } catch (RuntimeException e) {
+                    getSystemService(ClipboardManager.class)
+                        .setPrimaryClip(ClipData.newPlainText(FEEDBACK_EMAIL, FEEDBACK_EMAIL));
+                    Toast.makeText(LauncherActivity.this, fillFeedback(copied), Toast.LENGTH_LONG).show();
+                }
+            });
+        }
+
+        private String fillFeedback(String text) {
+            return text.replace("{version}", BuildConfig.VERSION_NAME)
+                .replace("{phone}", Build.MANUFACTURER + " " + Build.MODEL)
+                .replace("{android}", Build.VERSION.RELEASE)
+                .replace("{email}", FEEDBACK_EMAIL);
         }
     }
 
