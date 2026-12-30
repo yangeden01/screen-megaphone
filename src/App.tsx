@@ -295,16 +295,16 @@ export default function App() {
     <div className="min-h-screen bg-zinc-950 text-zinc-100 flex flex-col font-sans selection:bg-pink-500 selection:text-white pb-[calc(var(--sm-safe-bottom)+5rem)] md:pb-[calc(var(--sm-safe-bottom)+3rem)] pl-[var(--sm-safe-left)] pr-[var(--sm-safe-right)]">
       {/* Top Bar following Top Bar Contract: 3 zones */}
       <header className="sticky top-0 z-40 bg-zinc-950/85 backdrop-blur-md border-b border-zinc-800/80 px-3 sm:px-6 md:px-8 pt-[calc(var(--sm-safe-top)+0.625rem)] pb-2.5 sm:pt-[calc(var(--sm-safe-top)+0.875rem)] sm:pb-3.5 flex items-center justify-between gap-2 sm:gap-6">
-        {/* Zone 1: Brand wordmark */}
-        <div className="flex items-center gap-2 shrink-0">
-          <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-gradient-to-tr from-pink-500 via-amber-400 to-cyan-400 p-0.5 shadow-md shadow-pink-500/20">
+        {/* Zone 1: Brand wordmark（窄螢幕放不下時名稱換行，右邊按鈕才不會被切掉） */}
+        <div className="flex items-center gap-2 min-w-0">
+          <div className="w-7 h-7 sm:w-8 sm:h-8 shrink-0 rounded-lg bg-gradient-to-tr from-pink-500 via-amber-400 to-cyan-400 p-0.5 shadow-md shadow-pink-500/20">
             <div className="w-full h-full bg-zinc-950 rounded-[6px] flex items-center justify-center">
               <span className="text-[10px] sm:text-[11px] font-black tracking-tighter text-transparent bg-clip-text bg-gradient-to-r from-pink-400 to-amber-300">
                 LED
               </span>
             </div>
           </div>
-          <span className="text-sm sm:text-base font-bold tracking-tight text-zinc-100 whitespace-nowrap">
+          <span className="text-sm sm:text-base font-bold tracking-tight text-zinc-100 leading-tight">
             {t.appName}
           </span>
         </div>
